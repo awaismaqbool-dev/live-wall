@@ -1,0 +1,8 @@
+{
+  "uuid": "live-wallpaper@awais",
+  "name": "Live Wallpaper",
+  "description": "Shows a video from the Live Wallpaper app behind GNOME windows, in the overview, and on the lock screen.",
+  "version": 1,
+  "shell-version": ["50", "51"],
+  "session-modes": ["user", "unlock-dialog"]
+}

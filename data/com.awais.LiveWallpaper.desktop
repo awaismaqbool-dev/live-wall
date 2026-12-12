@@ -1,0 +1,10 @@
+[Desktop Entry]
+Name=Live Wallpaper
+Comment=Use a video as your GNOME wallpaper
+Exec=@EXEC@
+Icon=preferences-desktop-wallpaper
+Terminal=false
+Type=Application
+Categories=GTK;Utility;
+StartupNotify=true
+Keywords=wallpaper;video;live;desktop;
