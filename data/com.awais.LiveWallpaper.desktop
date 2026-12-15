@@ -2,7 +2,7 @@
 Name=Live Wallpaper
 Comment=Use a video as your GNOME wallpaper
 Exec=@EXEC@
-Icon=preferences-desktop-wallpaper
+Icon=com.awais.LiveWallpaper
 Terminal=false
 Type=Application
 Categories=GTK;Utility;

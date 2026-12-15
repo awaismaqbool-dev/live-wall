@@ -395,15 +395,25 @@ class AppLink {
     }
 }
 
+function panelIcon(extensionPath) {
+    const file = Gio.File.new_for_path(GLib.build_filenamev([extensionPath, 'icon.png']));
+    if (file.query_exists(null))
+        return new St.Icon({
+            gicon: new Gio.FileIcon({file}),
+            style_class: 'system-status-icon',
+        });
+    return new St.Icon({
+        icon_name: 'com.awais.LiveWallpaper',
+        style_class: 'system-status-icon',
+    });
+}
+
 const Indicator = GObject.registerClass(
 class LiveWallpaperIndicator extends PanelMenu.Button {
-    _init(link) {
+    _init(link, extensionPath) {
         super._init(0.0, 'Live Wallpaper');
         this._link = link;
-        this.add_child(new St.Icon({
-            icon_name: 'preferences-desktop-wallpaper-symbolic',
-            style_class: 'system-status-icon',
-        }));
+        this.add_child(panelIcon(extensionPath));
 
         this._status = new PopupMenu.PopupMenuItem('', {reactive: false});
         this.menu.addMenuItem(this._status);
@@ -614,7 +624,7 @@ export default class LiveWallpaperExtension extends Extension {
     _syncIndicator() {
         const wanted = this._settings?.panelIcon && !Main.sessionMode.isLocked;
         if (wanted && !this._indicator) {
-            this._indicator = new Indicator(this._link);
+            this._indicator = new Indicator(this._link, this.path);
             Main.panel.addToStatusArea(this.uuid, this._indicator);
         } else if (!wanted && this._indicator) {
             this._indicator.destroy();

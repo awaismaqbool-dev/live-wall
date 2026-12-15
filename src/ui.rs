@@ -4,6 +4,7 @@ use adw::prelude::*;
 use gtk4::{gdk, gio, glib};
 
 use crate::app::AppState;
+use crate::config::APP_ID;
 use crate::install;
 use crate::player;
 
@@ -16,6 +17,8 @@ pub struct Ui {
     pub mute_row: adw::SwitchRow,
     pub pause_row: adw::SwitchRow,
     pub autostart_row: adw::SwitchRow,
+    pub lock_screen_row: adw::SwitchRow,
+    pub panel_icon_row: adw::SwitchRow,
     pub ext_row: adw::ActionRow,
 }
 
@@ -32,6 +35,7 @@ fn build(app: &adw::Application, state: &Rc<AppState>) {
     let window = adw::ApplicationWindow::builder()
         .application(app)
         .title("Live Wallpaper")
+        .icon_name(APP_ID)
         .default_width(520)
         .default_height(680)
         .hide_on_close(true)
@@ -158,6 +162,38 @@ fn build(app: &adw::Application, state: &Rc<AppState>) {
         }
     ));
 
+    let lock_screen_row = adw::SwitchRow::builder()
+        .title("Lock screen")
+        .subtitle("Show the video on the lock screen")
+        .build();
+    lock_screen_row.connect_active_notify(glib::clone!(
+        #[strong]
+        state,
+        move |row| {
+            if state.updating_ui.get() {
+                return;
+            }
+            state.config.borrow_mut().lock_screen = row.is_active();
+            state.config.borrow().save();
+        }
+    ));
+
+    let panel_icon_row = adw::SwitchRow::builder()
+        .title("Panel icon")
+        .subtitle("Show Live Wallpaper in the top bar")
+        .build();
+    panel_icon_row.connect_active_notify(glib::clone!(
+        #[strong]
+        state,
+        move |row| {
+            if state.updating_ui.get() {
+                return;
+            }
+            state.config.borrow_mut().panel_icon = row.is_active();
+            state.config.borrow().save();
+        }
+    ));
+
     let ext_row = adw::ActionRow::builder()
         .title("GNOME extension")
         .subtitle("Needed on Ubuntu GNOME / Wayland")
@@ -185,6 +221,8 @@ fn build(app: &adw::Application, state: &Rc<AppState>) {
 
     let desktop = adw::PreferencesGroup::builder().title("Desktop").build();
     desktop.add(&autostart_row);
+    desktop.add(&lock_screen_row);
+    desktop.add(&panel_icon_row);
     desktop.add(&ext_row);
 
     let page = gtk4::Box::builder()
@@ -231,6 +269,8 @@ fn build(app: &adw::Application, state: &Rc<AppState>) {
         mute_row,
         pause_row,
         autostart_row,
+        lock_screen_row,
+        panel_icon_row,
         ext_row,
     }));
 
@@ -256,6 +296,8 @@ pub fn refresh(state: &AppState) {
     ui.mute_row.set_active(config.muted);
     ui.pause_row.set_active(config.paused);
     ui.autostart_row.set_active(install::autostart_enabled());
+    ui.lock_screen_row.set_active(config.lock_screen);
+    ui.panel_icon_row.set_active(config.panel_icon);
 
     let installed = install::extension_installed();
     let enabled = install::extension_enabled();

@@ -40,6 +40,10 @@ fn main() {
         #[strong]
         state,
         move |app| {
+            if let Err(err) = install::install_icon() {
+                eprintln!("live-wallpaper: icon: {err}");
+            }
+            gtk4::Window::set_default_icon_name(APP_ID);
             ui::load_css();
             add_actions(app, &state);
         }

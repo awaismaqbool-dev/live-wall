@@ -6,11 +6,17 @@ use std::process::Command;
 use gtk4::gio::prelude::*;
 use gtk4::{gio, glib};
 
-use crate::config::{DESKTOP_FILE_ID, EXTENSION_UUID};
+use crate::config::{APP_ID, DESKTOP_FILE_ID, EXTENSION_UUID};
 
 const METADATA: &str = include_str!("../extension/metadata.json");
 const EXTENSION_JS: &str = include_str!("../extension/extension.js");
 const DESKTOP_TEMPLATE: &str = include_str!("../data/com.awais.LiveWallpaper.desktop");
+const ICON_128: &[u8] =
+    include_bytes!("../data/icons/hicolor/128x128/apps/com.awais.LiveWallpaper.png");
+const ICON_256: &[u8] =
+    include_bytes!("../data/icons/hicolor/256x256/apps/com.awais.LiveWallpaper.png");
+const ICON_512: &[u8] =
+    include_bytes!("../data/icons/hicolor/512x512/apps/com.awais.LiveWallpaper.png");
 
 pub fn extension_dir() -> PathBuf {
     glib::user_data_dir()
@@ -54,6 +60,8 @@ pub fn install_extension() -> Result<(), String> {
     std::fs::create_dir_all(&dir).map_err(|err| err.to_string())?;
     write_file(dir.join("metadata.json"), METADATA)?;
     write_file(dir.join("extension.js"), EXTENSION_JS)?;
+    write_bytes(dir.join("icon.png"), ICON_128)?;
+    install_icon()?;
     Ok(())
 }
 
@@ -111,11 +119,38 @@ pub fn install_binary_and_desktop() -> Result<PathBuf, String> {
     let desktop_path = desktop_dir.join(DESKTOP_FILE_ID);
     let body = DESKTOP_TEMPLATE.replace("@EXEC@", &dest.to_string_lossy());
     write_file(desktop_path, &body)?;
+    install_icon()?;
 
     let _ = Command::new("update-desktop-database")
         .arg(desktop_dir)
         .status();
     Ok(dest)
+}
+
+pub fn install_icon() -> Result<(), String> {
+    let hicolor = glib::user_data_dir().join("icons").join("hicolor");
+    for (size, bytes) in [
+        ("128x128", ICON_128),
+        ("256x256", ICON_256),
+        ("512x512", ICON_512),
+    ] {
+        write_bytes(
+            hicolor
+                .join(size)
+                .join("apps")
+                .join(format!("{APP_ID}.png")),
+            bytes,
+        )?;
+    }
+    if extension_installed() {
+        write_bytes(extension_dir().join("icon.png"), ICON_128)?;
+    }
+    patch_installed_desktop_icon();
+    let _ = Command::new("gtk-update-icon-cache")
+        .args(["-f", "-t"])
+        .arg(&hicolor)
+        .status();
+    Ok(())
 }
 
 pub fn autostart_path() -> PathBuf {
@@ -160,9 +195,29 @@ fn copy_binary(src: &Path, dest: &Path) -> io::Result<()> {
     Ok(())
 }
 
+fn patch_installed_desktop_icon() {
+    let path = glib::user_data_dir().join("applications").join(DESKTOP_FILE_ID);
+    let Ok(body) = std::fs::read_to_string(&path) else {
+        return;
+    };
+    let updated = body.replace(
+        "Icon=preferences-desktop-wallpaper",
+        &format!("Icon={APP_ID}"),
+    );
+    if updated != body {
+        let _ = write_file(path, &updated);
+    }
+}
+
 fn write_file(path: PathBuf, contents: &str) -> Result<(), String> {
+    write_bytes(path, contents.as_bytes())
+}
+
+fn write_bytes(path: PathBuf, contents: &[u8]) -> Result<(), String> {
+    if let Some(parent) = path.parent() {
+        std::fs::create_dir_all(parent).map_err(|err| err.to_string())?;
+    }
     let mut file = std::fs::File::create(&path).map_err(|err| err.to_string())?;
-    file.write_all(contents.as_bytes())
-        .map_err(|err| err.to_string())?;
+    file.write_all(contents).map_err(|err| err.to_string())?;
     Ok(())
 }
