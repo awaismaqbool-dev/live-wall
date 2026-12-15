@@ -17,6 +17,7 @@ pub struct Config {
     pub autostart: bool,
     pub lock_screen: bool,
     pub panel_icon: bool,
+    pub pause_on_focus: bool,
 }
 
 impl Default for Config {
@@ -28,6 +29,7 @@ impl Default for Config {
             autostart: false,
             lock_screen: true,
             panel_icon: true,
+            pause_on_focus: false,
         }
     }
 }

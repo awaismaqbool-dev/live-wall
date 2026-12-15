@@ -17,6 +17,8 @@ const ICON_256: &[u8] =
     include_bytes!("../data/icons/hicolor/256x256/apps/com.awais.LiveWallpaper.png");
 const ICON_512: &[u8] =
     include_bytes!("../data/icons/hicolor/512x512/apps/com.awais.LiveWallpaper.png");
+const VA_I965: &[u8] = include_bytes!("../data/va/i965_drv_video.so");
+const FOCUS_WATCH: &str = include_str!("../data/focus-watch.py");
 
 pub fn extension_dir() -> PathBuf {
     glib::user_data_dir()
@@ -125,6 +127,37 @@ pub fn install_binary_and_desktop() -> Result<PathBuf, String> {
         .arg(desktop_dir)
         .status();
     Ok(dest)
+}
+
+pub fn va_driver_dir() -> PathBuf {
+    glib::user_data_dir()
+        .join("live-wallpaper")
+        .join("dri")
+}
+
+/// Install the bundled Intel i965 VA-API driver so GtkMediaFile can GPU-decode
+/// on Kaby Lake / Coffee Lake iGPUs without a distro package.
+pub fn ensure_va_driver() -> Option<PathBuf> {
+    let dir = va_driver_dir();
+    let dest = dir.join("i965_drv_video.so");
+    if dest.is_file() && dest.metadata().ok()?.len() == VA_I965.len() as u64 {
+        return Some(dir);
+    }
+    write_bytes(dest, VA_I965).ok()?;
+    Some(dir)
+}
+
+pub fn ensure_focus_watch_script() -> Result<PathBuf, String> {
+    let path = glib::user_data_dir()
+        .join("live-wallpaper")
+        .join("focus-watch.py");
+    write_bytes(path.clone(), FOCUS_WATCH.as_bytes())?;
+    let mut perms = std::fs::metadata(&path)
+        .map_err(|err| err.to_string())?
+        .permissions();
+    perms.set_mode(0o755);
+    std::fs::set_permissions(&path, perms).map_err(|err| err.to_string())?;
+    Ok(path)
 }
 
 pub fn install_icon() -> Result<(), String> {

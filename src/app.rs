@@ -8,8 +8,11 @@ pub struct AppState {
     pub media: RefCell<Option<gtk4::MediaFile>>,
     pub start_hidden: Cell<bool>,
     pub fullscreen_pause: Cell<bool>,
+    pub window_focus_pause: Cell<bool>,
     pub updating_ui: Cell<bool>,
     pub monitors_hooked: Cell<bool>,
+    pub focus_watch_started: Cell<bool>,
+    pub focus_watch_pid: Cell<u32>,
     pub ui: RefCell<Option<Ui>>,
 }
 
@@ -20,13 +23,23 @@ impl AppState {
             media: RefCell::new(None),
             start_hidden: Cell::new(false),
             fullscreen_pause: Cell::new(false),
+            window_focus_pause: Cell::new(false),
             updating_ui: Cell::new(false),
             monitors_hooked: Cell::new(false),
+            focus_watch_started: Cell::new(false),
+            focus_watch_pid: Cell::new(0),
             ui: RefCell::new(None),
         }
     }
 
     pub fn wants_playing(&self) -> bool {
-        !self.config.borrow().paused && !self.fullscreen_pause.get()
+        let config = self.config.borrow();
+        if config.paused || self.fullscreen_pause.get() {
+            return false;
+        }
+        if config.pause_on_focus && self.window_focus_pause.get() {
+            return false;
+        }
+        true
     }
 }

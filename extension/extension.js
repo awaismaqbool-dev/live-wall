@@ -31,6 +31,47 @@ function isRenderer(window) {
     return typeof title === 'string' && TITLE_RE.test(title);
 }
 
+function isVisibleAppWindow(window) {
+    if (!window || isRenderer(window) || window.minimized)
+        return false;
+    if (window.showing === false)
+        return false;
+    try {
+        if (window.get_hidden?.())
+            return false;
+    } catch (_error) {}
+    const actor = window.get_compositor_private();
+    if (!actor || actor.visible === false)
+        return false;
+    if (actor.mapped === false)
+        return false;
+    const type = window.get_window_type();
+    if (type === Meta.WindowType.DESKTOP ||
+        type === Meta.WindowType.DOCK ||
+        type === Meta.WindowType.TOOLBAR ||
+        type === Meta.WindowType.MENU ||
+        type === Meta.WindowType.DROPDOWN_MENU ||
+        type === Meta.WindowType.POPUP_MENU ||
+        type === Meta.WindowType.TOOLTIP ||
+        type === Meta.WindowType.NOTIFICATION ||
+        type === Meta.WindowType.COMBO ||
+        type === Meta.WindowType.DND)
+        return false;
+    const wm = (window.get_wm_class?.() ?? '').toLowerCase();
+    if (wm === 'ding' || wm === 'gnome-shell')
+        return false;
+    return type === Meta.WindowType.NORMAL ||
+        type === Meta.WindowType.DIALOG ||
+        type === Meta.WindowType.MODAL_DIALOG ||
+        type === Meta.WindowType.UTILITY;
+}
+
+function hasFocusedApp() {
+    if (Main.overview?.visible)
+        return false;
+    return isVisibleAppWindow(global.display.focus_window);
+}
+
 function rendererOrigin(window) {
     const match = TITLE_RE.exec(window.get_title() ?? '');
     return match ? [parseInt(match[1], 10), parseInt(match[2], 10)] : null;
@@ -476,9 +517,22 @@ export default class LiveWallpaperExtension extends Extension {
         Main.layoutManager._updateBackgrounds?.();
 
         this._link = new AppLink(() => this._indicator?.sync());
-        this._link.onAppeared = () => this._reportFullscreen(true);
+        this._link.onAppeared = () => {
+            this._reportFullscreen(true);
+            this._reportWindowFocus(true);
+        };
         this._fullscreenId = global.display.connect('in-fullscreen-changed',
             () => this._reportFullscreen());
+        this._focusId = global.display.connect('notify::focus-window',
+            () => this._queueFocusReport());
+        this._restackId = global.display.connect('restacked',
+            () => this._queueFocusReport());
+        this._wmIds = ['minimize', 'unminimize', 'map', 'destroy'].map(signal =>
+            global.window_manager.connect(signal, () => this._queueFocusReport()));
+        this._overviewShowingId = Main.overview.connect('showing',
+            () => this._queueFocusReport());
+        this._overviewHidingId = Main.overview.connect('hidden',
+            () => this._queueFocusReport());
         this._sessionId = Main.sessionMode.connect('updated', () => this._syncIndicator());
         this._syncIndicator();
     }
@@ -487,6 +541,25 @@ export default class LiveWallpaperExtension extends Extension {
         if (this._fullscreenId)
             global.display.disconnect(this._fullscreenId);
         this._fullscreenId = 0;
+        if (this._focusId)
+            global.display.disconnect(this._focusId);
+        this._focusId = 0;
+        if (this._restackId)
+            global.display.disconnect(this._restackId);
+        this._restackId = 0;
+        for (const id of this._wmIds ?? [])
+            global.window_manager.disconnect(id);
+        this._wmIds = [];
+        if (this._focusTimeout) {
+            GLib.source_remove(this._focusTimeout);
+            this._focusTimeout = 0;
+        }
+        if (this._overviewShowingId)
+            Main.overview.disconnect(this._overviewShowingId);
+        this._overviewShowingId = 0;
+        if (this._overviewHidingId)
+            Main.overview.disconnect(this._overviewHidingId);
+        this._overviewHidingId = 0;
         if (this._sessionId)
             Main.sessionMode.disconnect(this._sessionId);
         this._sessionId = 0;
@@ -619,6 +692,25 @@ export default class LiveWallpaperExtension extends Extension {
         this._lastFullscreen = fullscreen;
         if (this._link?.running)
             this._link.activate('fullscreen-active', GLib.Variant.new_boolean(fullscreen));
+    }
+
+    _queueFocusReport() {
+        if (this._focusTimeout)
+            return;
+        this._focusTimeout = GLib.timeout_add(GLib.PRIORITY_DEFAULT, 80, () => {
+            this._focusTimeout = 0;
+            this._reportWindowFocus();
+            return GLib.SOURCE_REMOVE;
+        });
+    }
+
+    _reportWindowFocus(force = false) {
+        const focused = hasFocusedApp();
+        if (!force && focused === this._lastWindowFocus)
+            return;
+        this._lastWindowFocus = focused;
+        if (this._link?.running)
+            this._link.activate('window-focused', GLib.Variant.new_boolean(focused));
     }
 
     _syncIndicator() {

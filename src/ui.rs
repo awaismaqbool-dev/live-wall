@@ -16,6 +16,7 @@ pub struct Ui {
     pub video_row: adw::ActionRow,
     pub mute_row: adw::SwitchRow,
     pub pause_row: adw::SwitchRow,
+    pub pause_on_focus_row: adw::SwitchRow,
     pub autostart_row: adw::SwitchRow,
     pub lock_screen_row: adw::SwitchRow,
     pub panel_icon_row: adw::SwitchRow,
@@ -148,6 +149,23 @@ fn build(app: &adw::Application, state: &Rc<AppState>) {
         }
     ));
 
+    let pause_on_focus_row = adw::SwitchRow::builder()
+        .title("Pause while using apps")
+        .subtitle("Play when every window is minimized; pause when a window is focused")
+        .build();
+    pause_on_focus_row.connect_active_notify(glib::clone!(
+        #[strong]
+        state,
+        move |row| {
+            if state.updating_ui.get() {
+                return;
+            }
+            state.config.borrow_mut().pause_on_focus = row.is_active();
+            state.config.borrow().save();
+            player::apply_playback(&state);
+        }
+    ));
+
     let autostart_row = adw::SwitchRow::builder()
         .title("Start at login")
         .subtitle("Keep the wallpaper running after you log in")
@@ -229,6 +247,7 @@ fn build(app: &adw::Application, state: &Rc<AppState>) {
     let playback = adw::PreferencesGroup::builder().title("Wallpaper").build();
     playback.add(&video_row);
     playback.add(&pause_row);
+    playback.add(&pause_on_focus_row);
     playback.add(&mute_row);
 
     let desktop = adw::PreferencesGroup::builder().title("Desktop").build();
@@ -281,6 +300,7 @@ fn build(app: &adw::Application, state: &Rc<AppState>) {
         video_row,
         mute_row,
         pause_row,
+        pause_on_focus_row,
         autostart_row,
         lock_screen_row,
         panel_icon_row,
@@ -308,6 +328,7 @@ pub fn refresh(state: &AppState) {
     }
     ui.mute_row.set_active(config.muted);
     ui.pause_row.set_active(config.paused);
+    ui.pause_on_focus_row.set_active(config.pause_on_focus);
     ui.autostart_row.set_active(install::autostart_enabled());
     ui.lock_screen_row.set_active(config.lock_screen);
     ui.panel_icon_row.set_active(config.panel_icon);

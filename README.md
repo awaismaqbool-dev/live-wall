@@ -48,6 +48,7 @@ If the wallpaper still sits on top of windows, the extension is not loaded yet â
 |---|---|
 | **Video** | Pick the wallpaper file |
 | **Pause** | Freeze on the current frame |
+| **Pause while using apps** | Play when every window is minimized; pause when a window is focused |
 | **Mute** | Play without sound (on by default) |
 | **Start at login** | Launch in the background after you log in |
 | **Lock screen** | Keep the video on the GNOME lock screen |

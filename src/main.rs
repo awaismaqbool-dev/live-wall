@@ -1,5 +1,6 @@
 mod app;
 mod config;
+mod focus;
 mod install;
 mod player;
 mod ui;
@@ -13,6 +14,8 @@ use app::AppState;
 use config::APP_ID;
 
 fn main() {
+    prefer_hardware_decode();
+
     let app = adw::Application::new(Some(APP_ID), gio::ApplicationFlags::FLAGS_NONE);
     let state = Rc::new(AppState::load());
 
@@ -43,6 +46,11 @@ fn main() {
             if let Err(err) = install::install_icon() {
                 eprintln!("live-wallpaper: icon: {err}");
             }
+            if install::extension_installed() {
+                if let Err(err) = install::install_extension() {
+                    eprintln!("live-wallpaper: extension: {err}");
+                }
+            }
             gtk4::Window::set_default_icon_name(APP_ID);
             ui::load_css();
             add_actions(app, &state);
@@ -60,9 +68,65 @@ fn main() {
     app.run();
 }
 
+/// GtkMediaFile uses GStreamer playbin. Prefer VA-API / NVDEC over libav
+/// so a 4K wallpaper is decoded on the GPU.
+fn prefer_hardware_decode() {
+    const RANK: &str = "vah264dec:MAX,vah265dec:MAX,vavp9dec:MAX,vavp8dec:MAX,vaav1dec:MAX,nvh264dec:MAX,nvh265dec:MAX,nvvp9dec:MAX,vaapih264dec:MAX,vaapih265dec:MAX";
+    match std::env::var("GST_PLUGIN_FEATURE_RANK") {
+        Ok(existing) if !existing.is_empty() => {
+            std::env::set_var("GST_PLUGIN_FEATURE_RANK", format!("{existing},{RANK}"));
+        }
+        _ => std::env::set_var("GST_PLUGIN_FEATURE_RANK", RANK),
+    }
+
+    if std::env::var_os("LIBVA_DRIVER_NAME").is_some() {
+        return;
+    }
+    if !intel_needs_i965() {
+        return;
+    }
+    let Some(dir) = install::ensure_va_driver() else {
+        return;
+    };
+    std::env::set_var("LIBVA_DRIVERS_PATH", &dir);
+    std::env::set_var("LIBVA_DRIVER_NAME", "i965");
+    std::env::set_var("GST_VA_ALL_DRIVERS", "1");
+}
+
+/// i965 VA-API covers Intel Gen 5–9.5 (HD 630 / Kaby Lake through Coffee Lake).
+/// Newer Intel needs the distro `intel-media-va-driver` package instead.
+fn intel_needs_i965() -> bool {
+    let Ok(entries) = std::fs::read_dir("/sys/class/drm") else {
+        return false;
+    };
+    for entry in entries.flatten() {
+        let name = entry.file_name();
+        let name = name.to_string_lossy();
+        if !name.starts_with("card") || name.contains('-') {
+            continue;
+        }
+        let vendor_path = entry.path().join("device/vendor");
+        let device_path = entry.path().join("device/device");
+        let Ok(vendor) = std::fs::read_to_string(vendor_path) else {
+            continue;
+        };
+        if !vendor.trim().eq_ignore_ascii_case("0x8086") {
+            continue;
+        }
+        let Ok(device) = std::fs::read_to_string(device_path) else {
+            return true;
+        };
+        let id = u32::from_str_radix(device.trim().trim_start_matches("0x"), 16).unwrap_or(0);
+        // Ice Lake (0x8Axx) and newer need iHD, not i965.
+        return id < 0x8A00;
+    }
+    false
+}
+
 fn on_activate(app: &adw::Application, state: &Rc<AppState>) {
     player::ensure_media(state);
     player::sync_windows(app, state);
+    focus::start(state);
 
     let show_window = !state.start_hidden.get();
     state.start_hidden.set(false);
@@ -88,7 +152,10 @@ fn add_actions(app: &adw::Application, state: &Rc<AppState>) {
     quit.connect_activate(glib::clone!(
         #[weak]
         app,
+        #[strong]
+        state,
         move |_, _| {
+            focus::stop(&state);
             app.quit();
         }
     ));
@@ -146,4 +213,18 @@ fn add_actions(app: &adw::Application, state: &Rc<AppState>) {
         }
     ));
     app.add_action(&fullscreen);
+
+    let window_focused = gio::SimpleAction::new("window-focused", Some(glib::VariantTy::BOOLEAN));
+    window_focused.connect_activate(glib::clone!(
+        #[strong]
+        state,
+        move |_, arg| {
+            let Some(focused) = arg.and_then(|value| value.get::<bool>()) else {
+                return;
+            };
+            state.window_focus_pause.set(focused);
+            player::apply_playback(&state);
+        }
+    ));
+    app.add_action(&window_focused);
 }
