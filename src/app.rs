@@ -2,6 +2,7 @@ use std::cell::{Cell, RefCell};
 
 use crate::config::Config;
 use crate::library::Library;
+use crate::stats::Sampler;
 use crate::ui::Ui;
 
 pub struct AppState {
@@ -15,6 +16,8 @@ pub struct AppState {
     pub monitors_hooked: Cell<bool>,
     pub focus_watch_started: Cell<bool>,
     pub focus_watch_pid: Cell<u32>,
+    pub stats_timer: Cell<bool>,
+    pub stats: RefCell<Sampler>,
     pub ui: RefCell<Option<Ui>>,
 }
 
@@ -31,6 +34,8 @@ impl AppState {
             monitors_hooked: Cell::new(false),
             focus_watch_started: Cell::new(false),
             focus_watch_pid: Cell::new(0),
+            stats_timer: Cell::new(false),
+            stats: RefCell::new(Sampler::new()),
             ui: RefCell::new(None),
         }
     }

@@ -151,9 +151,13 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
             <span class="material-symbols-outlined text-[20px]" aria-hidden="true">folder_open</span>
             <span class="font-body text-label-lg" data-design-text-token="label-lg">Local imports</span>
           </a>
-          <a href="settings_aether.html" data-page="settings" class="flex items-center gap-gutter-sm px-gutter-md py-2.5 rounded-md text-on-surface-variant hover:text-on-surface hover:bg-surface-container/60 transition-colors duration-state-change ease-state-change">
+          <a href="performance_system_stats_aether.html" data-page="performance" class="flex items-center gap-gutter-sm px-gutter-md py-2.5 rounded-md text-on-surface-variant hover:text-on-surface hover:bg-surface-container/60 transition-colors duration-state-change ease-state-change">
             <span class="material-symbols-outlined text-[20px]" aria-hidden="true">speed</span>
             <span class="font-body text-label-lg" data-design-text-token="label-lg">Performance</span>
+          </a>
+          <a href="settings_aether.html" data-page="settings" class="flex items-center gap-gutter-sm px-gutter-md py-2.5 rounded-md text-on-surface-variant hover:text-on-surface hover:bg-surface-container/60 transition-colors duration-state-change ease-state-change">
+            <span class="material-symbols-outlined text-[20px]" aria-hidden="true">settings</span>
+            <span class="font-body text-label-lg" data-design-text-token="label-lg">Settings</span>
           </a>
         </nav>
       </div>
@@ -162,10 +166,10 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
       <div class="rounded-lg bg-surface-container/70 backdrop-blur-md border border-outline-variant p-gutter-md flex flex-col gap-gutter-sm">
         <div class="flex items-center justify-between">
           <span class="font-body text-label-sm text-on-surface-variant" data-design-text-token="label-sm">Engine load</span>
-          <span class="font-mono text-mono-sm text-secondary tabular-nums" data-design-text-token="mono-sm">2.4% GPU</span>
+          <span id="engine-load-label" class="font-mono text-mono-sm text-secondary tabular-nums" data-design-text-token="mono-sm">—</span>
         </div>
         <div class="w-full h-1.5 rounded-full bg-surface-container-lowest overflow-hidden">
-          <div class="h-full w-1/5 rounded-full bg-gradient-to-r from-secondary to-amber-accent"></div>
+          <div id="engine-load-bar" class="h-full rounded-full bg-gradient-to-r from-secondary to-amber-accent" style="width: 4%"></div>
         </div>
         <div class="flex items-center justify-between pt-1">
           <span class="font-body text-body-sm text-on-surface-variant" data-design-text-token="body-sm">Auto-pause on fullscreen</span>
@@ -198,6 +202,11 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
           </button>
 
           <!-- Import Scene CTA -->
+          <button id="open-settings-btn" data-page="settings" type="button" class="inline-flex items-center gap-gutter-xs rounded-full bg-surface-container/75 backdrop-blur-md border border-outline-variant text-on-surface px-gutter-md py-2 font-body text-body-sm transition-colors duration-state-change ease-state-change hover:border-secondary">
+            <span class="material-symbols-outlined text-[16px]" aria-hidden="true">settings</span>
+            <span>Settings</span>
+          </button>
+
           <button id="import-scene-btn" data-component-id="button-with-icon" data-component-type="button" data-component-variant="with-icon" type="button" class="inline-flex items-center justify-center gap-gutter-sm rounded-full bg-amber-accent text-on-amber-accent px-gutter-lg py-2 font-body text-label-lg transition-colors duration-state-change ease-state-change hover:bg-warm-peach active:scale-[0.98]">
             <span class="material-symbols-outlined text-[18px]" aria-hidden="true">add_to_queue</span>
             <span data-design-text-token="label-lg">Import scene</span>

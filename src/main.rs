@@ -4,6 +4,7 @@ mod focus;
 mod install;
 mod library;
 mod player;
+mod stats;
 mod ui;
 
 use std::rc::Rc;

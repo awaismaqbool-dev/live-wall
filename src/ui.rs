@@ -1,5 +1,6 @@
 use std::path::{Path, PathBuf};
 use std::rc::Rc;
+use std::time::Duration;
 
 use adw::prelude::*;
 use gtk4::{gdk, gio, glib};
@@ -95,6 +96,7 @@ fn build(app: &adw::Application, state: &Rc<AppState>) {
         move |view, event| {
             if event == webkit6::LoadEvent::Finished {
                 push_state(&state, view);
+                push_stats(&state, view);
             }
         }
     ));
@@ -120,7 +122,40 @@ fn build(app: &adw::Application, state: &Rc<AppState>) {
         );
     }
 
+    start_stats_timer(state);
     window.present();
+}
+
+fn start_stats_timer(state: &Rc<AppState>) {
+    if state.stats_timer.get() {
+        return;
+    }
+    state.stats_timer.set(true);
+    state.stats.borrow_mut().sample();
+    glib::timeout_add_local(Duration::from_millis(1000), {
+        let state = Rc::clone(state);
+        move || {
+            state.stats.borrow_mut().sample();
+            if let Some(ui) = state.ui.borrow().as_ref() {
+                push_stats(&state, &ui.webview);
+            }
+            glib::ControlFlow::Continue
+        }
+    });
+}
+
+fn push_stats(state: &AppState, webview: &webkit6::WebView) {
+    let payload = state.stats.borrow().to_json().to_string();
+    let script = format!(
+        r#"(function(s){{
+  var el=document.getElementById('engine-load-label');
+  if(el) el.textContent=s.gpu_label;
+  var bar=document.getElementById('engine-load-bar');
+  if(bar) bar.style.width=Math.max(3, Math.min(100, s.gpu))+'%';
+  if(window.LIVE_WALL_APPLY_STATS) window.LIVE_WALL_APPLY_STATS(s);
+}})({payload});"#
+    );
+    webview.evaluate_javascript(&script, None, None, None::<&gio::Cancellable>, |_| {});
 }
 
 pub fn refresh(state: &Rc<AppState>) {
@@ -192,6 +227,7 @@ fn ui_state_json(state: &AppState) -> String {
         "extension_subtitle": extension_subtitle,
         "extension_button": extension_button,
         "items": items,
+        "stats": state.stats.borrow().to_json(),
     })
     .to_string()
 }
@@ -247,7 +283,8 @@ fn ui_dir() -> Option<PathBuf> {
 fn ui_page_file(page: &str) -> Option<PathBuf> {
     let dir = ui_dir()?;
     let name = match page {
-        "settings" | "performance" => "settings_aether.html",
+        "settings" => "settings_aether.html",
+        "performance" => "performance_system_stats_aether.html",
         _ => "wallpaper_library_aether.html",
     };
     let path = dir.join(name);
