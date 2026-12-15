@@ -68,10 +68,22 @@ fn build(app: &adw::Application, state: &Rc<AppState>) {
     ));
 
     let preview = gtk4::Picture::new();
-    preview.add_css_class("wallpaper-preview");
     preview.set_content_fit(gtk4::ContentFit::Cover);
+    preview.set_can_shrink(true);
     preview.set_hexpand(true);
-    preview.set_size_request(-1, 240);
+    preview.set_vexpand(true);
+
+    // Clip the preview so a 1080p video paintable cannot stretch the
+    // settings window and push Pause/Mute/etc. below the fold.
+    let preview_clip = gtk4::Box::builder()
+        .orientation(gtk4::Orientation::Vertical)
+        .hexpand(true)
+        .overflow(gtk4::Overflow::Hidden)
+        .build();
+    preview_clip.add_css_class("wallpaper-preview");
+    preview_clip.set_size_request(-1, 240);
+    preview_clip.set_valign(gtk4::Align::Start);
+    preview_clip.append(&preview);
 
     let video_row = adw::ActionRow::builder()
         .title("Video")
@@ -232,8 +244,9 @@ fn build(app: &adw::Application, state: &Rc<AppState>) {
         .margin_bottom(24)
         .margin_start(12)
         .margin_end(12)
+        .valign(gtk4::Align::Start)
         .build();
-    page.append(&preview);
+    page.append(&preview_clip);
     page.append(&playback);
     page.append(&desktop);
 
@@ -427,7 +440,7 @@ pub fn load_css() {
         }
         .wallpaper-preview {
             background: #111;
-            min-height: 220px;
+            min-height: 240px;
             border-radius: 12px;
         }
         "#,
