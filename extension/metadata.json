@@ -1,7 +1,7 @@
 {
   "uuid": "live-wallpaper@awais",
-  "name": "Live Wallpaper",
-  "description": "Shows a video from the Live Wallpaper app behind GNOME windows, in the overview, and on the lock screen.",
+  "name": "Lumen",
+  "description": "Shows a video from Lumen behind GNOME windows, in the overview, and on the lock screen.",
   "version": 3,
   "shell-version": ["50", "51"],
   "session-modes": ["user", "unlock-dialog"]

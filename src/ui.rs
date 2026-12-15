@@ -40,7 +40,7 @@ pub fn present(app: &adw::Application, state: &Rc<AppState>) {
 fn build(app: &adw::Application, state: &Rc<AppState>) {
     let window = adw::ApplicationWindow::builder()
         .application(app)
-        .title("Aether")
+        .title("Lumen")
         .icon_name(APP_ID)
         .default_width(1280)
         .default_height(840)
@@ -301,7 +301,7 @@ fn load_ui_page(state: &AppState, webview: &webkit6::WebView, page: &str) -> boo
             true
         }
         Err(err) => {
-            show_toast(state, &format!("Could not open the Aether UI: {err}"));
+            show_toast(state, &format!("Could not open the Lumen UI: {err}"));
             false
         }
     }
@@ -392,7 +392,7 @@ fn handle_bridge(
                 return;
             };
             if !load_ui_page(state, &ui.webview, page) {
-                show_toast(state, "That Aether screen is not available yet.");
+                show_toast(state, "That Lumen screen is not available yet.");
             }
         }
         "install" => install_and_enable(app, state),
