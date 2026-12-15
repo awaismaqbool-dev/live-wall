@@ -245,4 +245,22 @@ fn add_actions(app: &adw::Application, state: &Rc<AppState>) {
         }
     ));
     app.add_action(&window_focused);
+
+    let windows_visible =
+        gio::SimpleAction::new("windows-visible", Some(glib::VariantTy::BOOLEAN));
+    windows_visible.connect_activate(glib::clone!(
+        #[strong]
+        state,
+        move |_, arg| {
+            let Some(visible) = arg.and_then(|value| value.get::<bool>()) else {
+                return;
+            };
+            if state.windows_visible_pause.get() != visible {
+                eprintln!("live-wallpaper: pause-on-focus windows-open={visible}");
+            }
+            state.windows_visible_pause.set(visible);
+            player::apply_playback(&state);
+        }
+    ));
+    app.add_action(&windows_visible);
 }

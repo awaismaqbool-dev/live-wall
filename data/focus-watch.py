@@ -1,6 +1,7 @@
-# Prints 1 when a visible app window should pause the wallpaper, else 0.
-# Used so pause-on-focus works without reloading the GNOME Shell extension.
+# Prints 1 when a real app window should pause the wallpaper, else 0.
+# Also notifies the GTK app over D-Bus so a missed stdout line cannot stick.
 
+import subprocess
 import sys
 
 import gi
@@ -8,37 +9,84 @@ import gi
 gi.require_version("Atspi", "2.0")
 from gi.repository import Atspi, GLib
 
-SKIP_APPS = {"gnome-shell", "gjs"}
+SKIP_APPS = {
+    "gnome-shell",
+    "gjs",
+}
+
+
+def is_ours(app_name, title):
+    name = (app_name or "").lower()
+    title = title or ""
+    if title.startswith("LiveWallpaper:"):
+        return True
+    if title in {"Lumen", "Live Wallpaper"}:
+        return True
+    if any(skip in name for skip in SKIP_APPS):
+        return True
+    return False
+
+
+def window_is_app(window):
+    role = window.get_role_name()
+    return role in ("frame", "window", "dialog")
 
 
 def should_pause():
     desktop = Atspi.get_desktop(0)
+    focused = False
+    visible = False
     for i in range(desktop.get_child_count()):
         app = desktop.get_child_at_index(i)
         if not app:
             continue
-        app_name = (app.get_name() or "").lower()
-        if app_name in SKIP_APPS:
-            continue
+        app_name = app.get_name() or ""
         for j in range(app.get_child_count()):
             window = app.get_child_at_index(j)
-            if not window:
-                continue
-            role = window.get_role_name()
-            if role not in ("frame", "window", "dialog"):
+            if not window or not window_is_app(window):
                 continue
             title = window.get_name() or ""
-            if title.startswith("LiveWallpaper:"):
+            if is_ours(app_name, title):
                 continue
             states = window.get_state_set()
             if states.contains(Atspi.StateType.ICONIFIED):
                 continue
+            # VISIBLE stays true for hidden/minimized frames; SHOWING is on-screen.
             if not states.contains(Atspi.StateType.SHOWING):
                 continue
-            if not states.contains(Atspi.StateType.VISIBLE):
-                continue
-            return True
-    return False
+            visible = True
+            if states.contains(Atspi.StateType.ACTIVE) or states.contains(
+                Atspi.StateType.FOCUSED
+            ):
+                focused = True
+    return focused or visible
+
+
+def notify_app(pause):
+    print("1" if pause else "0", flush=True)
+    param = "true" if pause else "false"
+    try:
+        subprocess.Popen(
+            [
+                "gdbus",
+                "call",
+                "--session",
+                "--dest",
+                "com.awais.LiveWallpaper",
+                "--object-path",
+                "/com/awais/LiveWallpaper",
+                "--method",
+                "org.gtk.Actions.Activate",
+                "windows-visible",
+                f"[<{param}>]",
+                "{}",
+            ],
+            stdout=subprocess.DEVNULL,
+            stderr=subprocess.DEVNULL,
+            start_new_session=True,
+        )
+    except OSError:
+        pass
 
 
 def main():
@@ -51,29 +99,14 @@ def main():
         except Exception as err:
             print(f"e {err}", flush=True)
             return True
+        print("1" if pause else "0", flush=True)
         if pause != last:
             last = pause
-            print("1" if pause else "0", flush=True)
+            notify_app(pause)
         return True
 
-    def on_event(_event):
-        tick()
-
     tick()
-    GLib.timeout_add(300, tick)
-    for name in (
-        "window:activate",
-        "window:deactivate",
-        "window:minimize",
-        "window:restore",
-        "window:create",
-        "window:destroy",
-        "object:state-changed:iconified",
-        "object:state-changed:showing",
-        "object:state-changed:visible",
-    ):
-        listener = Atspi.EventListener.new(on_event)
-        listener.register(name)
+    GLib.timeout_add(250, tick)
     GLib.MainLoop().run()
 
 

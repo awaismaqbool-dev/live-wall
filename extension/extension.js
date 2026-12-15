@@ -69,6 +69,12 @@ function isVisibleAppWindow(window) {
 function hasFocusedApp() {
     if (Main.overview?.visible)
         return false;
+    const actors = global.get_window_actors?.() ?? [];
+    for (const actor of actors) {
+        const window = actor.metaWindow ?? actor.meta_window ?? actor.get_meta_window?.();
+        if (isVisibleAppWindow(window))
+            return true;
+    }
     return isVisibleAppWindow(global.display.focus_window);
 }
 

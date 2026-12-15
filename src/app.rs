@@ -12,6 +12,8 @@ pub struct AppState {
     pub start_hidden: Cell<bool>,
     pub fullscreen_pause: Cell<bool>,
     pub window_focus_pause: Cell<bool>,
+    pub windows_visible_pause: Cell<bool>,
+    pub last_playback: Cell<Option<bool>>,
     pub updating_ui: Cell<bool>,
     pub monitors_hooked: Cell<bool>,
     pub focus_watch_started: Cell<bool>,
@@ -30,6 +32,8 @@ impl AppState {
             start_hidden: Cell::new(false),
             fullscreen_pause: Cell::new(false),
             window_focus_pause: Cell::new(false),
+            windows_visible_pause: Cell::new(false),
+            last_playback: Cell::new(None),
             updating_ui: Cell::new(false),
             monitors_hooked: Cell::new(false),
             focus_watch_started: Cell::new(false),
@@ -45,7 +49,9 @@ impl AppState {
         if config.paused || self.fullscreen_pause.get() {
             return false;
         }
-        if config.pause_on_focus && self.window_focus_pause.get() {
+        if config.pause_on_focus
+            && (self.window_focus_pause.get() || self.windows_visible_pause.get())
+        {
             return false;
         }
         true

@@ -30,7 +30,6 @@ pub fn ensure_media(state: &Rc<AppState>) {
     let media = gtk4::MediaFile::for_filename(&path);
     media.set_loop(true);
     media.set_muted(state.config.borrow().muted);
-    media.set_playing(state.wants_playing());
     media.connect_notify_local(
         Some("error"),
         glib::clone!(
@@ -43,15 +42,45 @@ pub fn ensure_media(state: &Rc<AppState>) {
             }
         ),
     );
+    media.connect_notify_local(Some("prepared"), {
+        let state = Rc::clone(state);
+        move |_, _| {
+            apply_playback(&state);
+        }
+    });
     state.media.replace(Some(media));
+    apply_playback(state);
 }
 
 pub fn apply_playback(state: &AppState) {
     let muted = state.config.borrow().muted;
     let playing = state.wants_playing();
-    if let Some(media) = state.media.borrow().as_ref() {
-        media.set_muted(muted);
-        media.set_playing(playing);
+    let media = state.media.borrow();
+    let Some(media) = media.as_ref() else {
+        return;
+    };
+    media.set_muted(muted);
+    media.set_loop(true);
+    let resumed = playing && state.last_playback.get() != Some(true);
+    if playing {
+        if media.is_ended() {
+            media.seek(0);
+        } else if resumed {
+            media.seek(media.timestamp());
+        }
+        media.set_playing(true);
+        media.play();
+    } else {
+        media.set_playing(false);
+        media.pause();
+    }
+    if state.last_playback.get() != Some(playing) {
+        state.last_playback.set(Some(playing));
+        eprintln!(
+            "live-wallpaper: playback {} (stream playing={})",
+            if playing { "play" } else { "pause" },
+            media.is_playing()
+        );
     }
 }
 
