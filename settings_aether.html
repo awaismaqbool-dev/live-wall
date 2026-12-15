@@ -1,0 +1,506 @@
+<!DOCTYPE html><html lang="en"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Settings — Aether</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'amber-accent': '#FF9500',
+        'on-amber-accent': '#2D1600',
+        'warm-peach': '#FFE2B3',
+        'on-warm-peach': '#2D1600',
+        'cobalt-blue': '#1D4ED8',
+        'on-cobalt-blue': '#FFFFFF',
+        'sky-cyan': '#0EA5E9',
+        'on-sky-cyan': '#001E2F',
+        'midnight-navy': '#0B1220',
+        'primary': '#1D4ED8',
+        'on-primary': '#FFFFFF',
+        'primary-container': '#0039B5',
+        'on-primary-container': '#EFEFFF',
+        'secondary': '#0EA5E9',
+        'on-secondary': '#001E2F',
+        'secondary-container': '#00344D',
+        'on-secondary-container': '#C9E6FF',
+        'tertiary': '#FF9500',
+        'on-tertiary': '#2D1600',
+        'error': '#FF5449',
+        'on-error': '#410002',
+        'background': '#0B1220',
+        'on-background': '#EDF0FF',
+        'surface': '#0B1220',
+        'surface-container-lowest': '#080D18',
+        'surface-container-low': '#151B2A',
+        'surface-container': '#1E263A',
+        'surface-container-high': '#2A3040',
+        'on-surface': '#EDF0FF',
+        'on-surface-variant': '#C0C6DA',
+        'outline': '#707789',
+        'outline-variant': '#2A3040',
+      },
+      borderRadius: {
+        'sm': '4px',
+        'DEFAULT': '8px',
+        'md': '12px',
+        'lg': '16px',
+        'xl': '24px',
+        'full': '9999px',
+      },
+      spacing: {
+        'gutter-xs': '4px',
+        'gutter-sm': '8px',
+        'gutter-md': '16px',
+        'gutter-lg': '24px',
+        'gutter-xl': '32px',
+        'section': '40px',
+        'page-margin': '24px',
+      },
+      fontFamily: {
+        'display': ['"Afacad Flux"', 'sans-serif'],
+        'headline': ['"Afacad Flux"', 'sans-serif'],
+        'title': ['"Instrument Sans"', 'sans-serif'],
+        'body': ['"Instrument Sans"', 'sans-serif'],
+        'label': ['"Instrument Sans"', 'sans-serif'],
+        'mono': ['"Source Code Pro"', 'monospace'],
+      },
+      fontSize: {
+        'display-lg': ['36px', { lineHeight: '42px', letterSpacing: '-0.5px', fontWeight: '600' }],
+        'display-lg-mobile': ['28px', { lineHeight: '34px', letterSpacing: '-0.25px', fontWeight: '600' }],
+        'headline-lg': ['24px', { lineHeight: '30px', letterSpacing: '-0.2px', fontWeight: '600' }],
+        'headline-md': ['20px', { lineHeight: '26px', letterSpacing: '-0.1px', fontWeight: '600' }],
+        'title-md': ['16px', { lineHeight: '22px', letterSpacing: '0px', fontWeight: '600' }],
+        'body-md': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-sm': ['12px', { lineHeight: '16px', letterSpacing: '0.1px', fontWeight: '400' }],
+        'label-lg': ['14px', { lineHeight: '20px', letterSpacing: '0.1px', fontWeight: '600' }],
+        'label-sm': ['12px', { lineHeight: '16px', letterSpacing: '0.2px', fontWeight: '600' }],
+        'mono-sm': ['12px', { lineHeight: '16px', letterSpacing: '0px', fontWeight: '500' }],
+      },
+      transitionDuration: {
+        'state-change': '120ms',
+        'surface-enter': '200ms',
+        'surface-exit': '150ms',
+      },
+      transitionDelay: {
+        'state-change': '0ms',
+        'surface-enter': '0ms',
+        'surface-exit': '0ms',
+      },
+      transitionTimingFunction: {
+        'state-change': 'ease-out',
+        'surface-enter': 'cubic-bezier(0.2, 0, 0, 1)',
+        'surface-exit': 'cubic-bezier(0.3, 0, 1, 1)',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=Afacad+Flux:wght@600&amp;family=Instrument+Sans:wght@400;600&amp;family=Source+Code+Pro:wght@500&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
+  <style>
+    .material-symbols-outlined, .material-symbols-rounded, .material-symbols-sharp, .material-icons {
+      display: inline-block; width: 1em; height: 1em; line-height: 1 !important;
+      box-sizing: content-box; overflow: hidden; white-space: nowrap; direction: ltr; vertical-align: middle;
+    }
+    [hidden] { display: none !important; }
+  </style>
+</head>
+<body class="bg-surface text-on-surface font-body antialiased">
+
+  <!-- Ambient Background Glows -->
+  <div class="min-h-[1024px] bg-surface text-on-surface flex relative overflow-x-hidden" data-stitch-vh="min-h-[1024px]===min-h-screen">
+    <div class="pointer-events-none fixed inset-0 overflow-hidden z-0" aria-hidden="true">
+      <div class="absolute -top-32 -left-24 w-96 h-96 rounded-full bg-primary/20 blur-3xl"></div>
+      <div class="absolute top-1/3 right-0 w-96 h-96 rounded-full bg-secondary/15 blur-3xl"></div>
+      <div class="absolute bottom-0 left-1/3 w-80 h-80 rounded-full bg-amber-accent/10 blur-3xl"></div>
+    </div>
+
+    <!-- Left Glassmorphic Sidebar (Shell Parity with WallpaperLibrary) -->
+    <aside class="relative z-20 w-64 shrink-0 min-h-[1024px] bg-surface-container-low/75 backdrop-blur-md border-r border-outline-variant flex flex-col justify-between p-gutter-md" data-stitch-vh="min-h-[1024px]===min-h-screen">
+      <div class="flex flex-col gap-gutter-lg">
+        <!-- Brand Mark -->
+        <div class="flex items-center justify-between px-gutter-sm pt-1">
+          <div class="flex items-center gap-gutter-sm">
+            <div class="w-9 h-9 rounded-md bg-primary border border-secondary/60 flex items-center justify-center text-on-primary font-headline text-headline-md">
+              A
+            </div>
+            <div>
+              <span class="font-headline text-headline-md text-on-surface block leading-none" data-design-text-token="headline-md">Aether</span>
+              <span class="font-mono text-mono-sm text-on-surface-variant" data-design-text-token="mono-sm">Studio 2.4</span>
+            </div>
+          </div>
+          <span class="inline-flex items-center rounded-full bg-secondary-container text-on-secondary-container px-2 py-0.5 font-mono text-mono-sm" data-design-text-token="mono-sm">LIVE</span>
+        </div>
+
+        <!-- Primary Navigation -->
+        <nav aria-label="Primary navigation" class="flex flex-col gap-gutter-xs">
+          <a href="wallpaper_library_aether.html" data-page="library" class="flex items-center gap-gutter-sm px-gutter-md py-2.5 rounded-md text-on-surface-variant hover:text-on-surface hover:bg-surface-container/60 transition-colors duration-state-change ease-state-change">
+            <span class="material-symbols-outlined text-[20px]" aria-hidden="true">grid_view</span>
+            <span class="font-body text-label-lg" data-design-text-token="label-lg">Library</span>
+          </a>
+          <a href="#monitors" class="flex items-center gap-gutter-sm px-gutter-md py-2.5 rounded-md text-on-surface-variant hover:text-on-surface hover:bg-surface-container/60 transition-colors duration-state-change ease-state-change">
+            <span class="material-symbols-outlined text-[20px]" aria-hidden="true">desktop_windows</span>
+            <span class="font-body text-label-lg" data-design-text-token="label-lg">Displays</span>
+          </a>
+          <a href="#imports" data-page="import" class="flex items-center gap-gutter-sm px-gutter-md py-2.5 rounded-md text-on-surface-variant hover:text-on-surface hover:bg-surface-container/60 transition-colors duration-state-change ease-state-change">
+            <span class="material-symbols-outlined text-[20px]" aria-hidden="true">folder_open</span>
+            <span class="font-body text-label-lg" data-design-text-token="label-lg">Local imports</span>
+          </a>
+          <a href="settings_aether.html" data-page="settings" aria-current="page" class="flex items-center gap-gutter-sm px-gutter-md py-2.5 rounded-md bg-primary/20 border border-secondary/40 text-on-surface font-semibold">
+            <span class="material-symbols-outlined text-[20px] text-secondary" style="font-variation-settings: &#39;FILL&#39; 1;" aria-hidden="true">speed</span>
+            <span class="font-body text-label-lg" data-design-text-token="label-lg">Performance</span>
+          </a>
+        </nav>
+      </div>
+
+      <!-- Bottom GPU Telemetry & Playback Control -->
+      <div class="rounded-lg bg-surface-container/70 backdrop-blur-md border border-outline-variant p-gutter-md flex flex-col gap-gutter-sm">
+        <div class="flex items-center justify-between">
+          <span class="font-body text-label-sm text-on-surface-variant" data-design-text-token="label-sm">Engine load</span>
+          <span class="font-mono text-mono-sm text-secondary tabular-nums" data-design-text-token="mono-sm">2.4% GPU</span>
+        </div>
+        <div class="w-full h-1.5 rounded-full bg-surface-container-lowest overflow-hidden">
+          <div class="h-full w-1/5 rounded-full bg-gradient-to-r from-secondary to-amber-accent"></div>
+        </div>
+        <div class="flex items-center justify-between pt-1">
+          <span class="font-body text-body-sm text-on-surface-variant" data-design-text-token="body-sm">Auto-pause on fullscreen</span>
+          <button id="global-pause-btn" data-component-id="button-icon" data-component-type="button" data-component-variant="icon" type="button" aria-label="Pause all live wallpapers" class="inline-flex items-center justify-center w-8 h-8 rounded-full bg-surface-container-high border border-outline-variant text-on-surface hover:border-secondary transition-colors duration-state-change ease-state-change">
+            <span class="material-symbols-outlined text-[18px]">pause</span>
+          </button>
+        </div>
+      </div>
+    </aside>
+
+    <!-- Main Content Column -->
+    <div class="relative z-10 flex-1 min-w-0 flex flex-col">
+
+      <!-- Sticky Glass Top Bar (Shell Parity with WallpaperLibrary) -->
+      <header class="sticky top-0 z-20 bg-surface/75 backdrop-blur-md border-b border-outline-variant px-page-margin py-gutter-md flex items-center justify-between gap-gutter-md">
+        <!-- COMPONENT: searchbar-standard -->
+        <form data-component-id="searchbar-standard" data-component-type="searchbar" data-component-variant="standard" role="search" class="flex-1 max-w-md flex items-center gap-gutter-sm rounded-full bg-surface-container-low/80 backdrop-blur-md border border-outline-variant px-gutter-md py-2 focus-within:border-secondary">
+          <span class="material-symbols-outlined text-[18px] text-on-surface-variant" aria-hidden="true">search</span>
+          <input id="search-input-01" type="search" aria-label="Search settings" placeholder="Search shaders, 4K loops, or local files..." class="w-full bg-transparent border-none p-0 font-body text-body-md text-on-surface placeholder:text-on-surface-variant focus:ring-0">
+          <button type="submit" aria-label="Submit search" class="inline-flex items-center justify-center rounded-full bg-surface-container-high px-gutter-sm py-0.5 font-mono text-mono-sm text-on-surface-variant hover:text-on-surface">
+            <span data-design-text-token="mono-sm">⌘K</span>
+          </button>
+        </form>
+
+        <div class="flex items-center gap-gutter-sm shrink-0">
+          <button id="target-display-btn" data-component-id="chip-with-icon" data-component-type="chip" data-component-variant="with-icon" type="button" class="inline-flex items-center gap-gutter-xs rounded-full bg-surface-container/75 backdrop-blur-md border border-outline-variant text-on-surface px-gutter-md py-2 font-body text-body-sm transition-colors duration-state-change ease-state-change hover:border-secondary">
+            <span class="material-symbols-outlined text-[16px] text-secondary" aria-hidden="true">desktop_windows</span>
+            <span data-design-text-token="body-sm">Target: Display 1</span>
+          </button>
+
+          <button id="import-scene-btn" data-component-id="button-with-icon" data-component-type="button" data-component-variant="with-icon" type="button" class="inline-flex items-center justify-center gap-gutter-sm rounded-full bg-amber-accent text-on-amber-accent px-gutter-lg py-2 font-body text-label-lg transition-colors duration-state-change ease-state-change hover:bg-warm-peach active:scale-[0.98]">
+            <span class="material-symbols-outlined text-[18px]" aria-hidden="true">add_to_queue</span>
+            <span data-design-text-token="label-lg">Import scene</span>
+          </button>
+        </div>
+      </header>
+
+      <!-- Settings Main Workspace -->
+      <main class="px-page-margin py-gutter-lg max-w-4xl flex flex-col gap-gutter-lg">
+
+        <!-- Page Heading -->
+        <div class="flex items-center justify-between gap-gutter-md">
+          <div class="flex flex-col gap-gutter-xs">
+            <h1 class="font-headline text-display-lg-mobile text-on-surface" data-design-text-token="display-lg-mobile">
+              Playback &amp; Desktop Settings
+            </h1>
+            <p class="font-body text-body-md text-on-surface-variant" data-design-text-token="body-md">
+              Configure video playback, smart app-focus pausing, and GNOME desktop integration.
+            </p>
+          </div>
+          <span id="status-badge" class="shrink-0 inline-flex items-center gap-gutter-xs rounded-full bg-secondary-container text-on-secondary-container px-gutter-md py-1 font-mono text-mono-sm" data-design-text-token="mono-sm">
+            <span class="material-symbols-outlined text-[14px]" aria-hidden="true">check_circle</span>
+            <span>Synced</span>
+          </span>
+        </div>
+
+        <!-- Section 1: Wallpaper Playback -->
+        <section aria-labelledby="playback-heading" class="flex flex-col gap-gutter-sm">
+          <h2 id="playback-heading" class="font-headline text-headline-md text-on-surface" data-design-text-token="headline-md">
+            Wallpaper Playback
+          </h2>
+
+          <div class="rounded-lg bg-surface-container-low/75 backdrop-blur-md border border-outline-variant divide-y divide-outline-variant overflow-hidden">
+
+            <!-- Video Source Row -->
+            <div class="p-gutter-md flex items-center justify-between gap-gutter-md">
+              <div class="flex items-center gap-gutter-md min-w-0">
+                <img id="video-preview" src="" alt="Current wallpaper video preview" class="w-20 h-12 object-cover rounded-md border border-outline-variant shrink-0 bg-surface-container-lowest">
+                <div class="flex flex-col gap-0.5 min-w-0">
+                  <span class="font-body text-title-md text-on-surface" data-design-text-token="title-md">Video</span>
+                  <span id="video-filename" class="font-mono text-mono-sm text-on-surface-variant truncate" data-design-text-token="mono-sm">Choose a video</span>
+                </div>
+              </div>
+              <button id="choose-video-btn" data-component-id="button-primary" data-component-type="button" data-component-variant="primary" type="button" class="shrink-0 inline-flex items-center gap-gutter-xs rounded-full bg-amber-accent text-on-amber-accent px-gutter-lg py-2 font-body text-label-lg transition-colors duration-state-change ease-state-change hover:bg-warm-peach active:scale-[0.98]">
+                <span class="material-symbols-outlined text-[18px]" aria-hidden="true">video_file</span>
+                <span data-design-text-token="label-lg">Choose…</span>
+              </button>
+            </div>
+
+            <!-- Pause Row -->
+            <div class="p-gutter-md flex items-center justify-between gap-gutter-md">
+              <div class="flex items-center gap-gutter-md min-w-0">
+                <span class="inline-flex items-center justify-center w-9 h-9 rounded-md bg-surface-container border border-outline-variant text-secondary shrink-0">
+                  <span class="material-symbols-outlined text-[20px]" aria-hidden="true">pause_circle</span>
+                </span>
+                <div class="flex flex-col gap-0.5">
+                  <span class="font-body text-title-md text-on-surface" data-design-text-token="title-md">Pause</span>
+                  <span class="font-body text-body-sm text-on-surface-variant" data-design-text-token="body-sm">
+                    Freeze the wallpaper on the current frame
+                  </span>
+                </div>
+              </div>
+              <button type="button" role="switch" aria-checked="false" aria-label="Pause" data-switch data-setting="pause" class="relative inline-flex h-7 w-12 shrink-0 cursor-pointer rounded-full border border-outline-variant bg-surface-container-high p-0.5 transition-colors duration-state-change ease-state-change focus-visible:outline-2 focus-visible:outline-secondary">
+                <span class="pointer-events-none inline-block h-5.5 w-5.5 translate-x-0 rounded-full bg-on-surface transition-transform duration-state-change ease-state-change"></span>
+              </button>
+            </div>
+
+            <!-- Pause while using apps Row -->
+            <div class="p-gutter-md flex items-center justify-between gap-gutter-md">
+              <div class="flex items-center gap-gutter-md min-w-0">
+                <span class="inline-flex items-center justify-center w-9 h-9 rounded-md bg-surface-container border border-outline-variant text-secondary shrink-0">
+                  <span class="material-symbols-outlined text-[20px]" aria-hidden="true">auto_awesome_motion</span>
+                </span>
+                <div class="flex flex-col gap-0.5">
+                  <span class="font-body text-title-md text-on-surface" data-design-text-token="title-md">Pause while using apps</span>
+                  <span class="font-body text-body-sm text-on-surface-variant" data-design-text-token="body-sm">
+                    Play when every window is minimized; pause when a window is focused
+                  </span>
+                </div>
+              </div>
+              <button type="button" role="switch" aria-checked="false" aria-label="Pause while using apps" data-switch data-setting="pause_on_focus" class="relative inline-flex h-7 w-12 shrink-0 cursor-pointer rounded-full border border-outline-variant bg-surface-container-high p-0.5 transition-colors duration-state-change ease-state-change focus-visible:outline-2 focus-visible:outline-secondary">
+                <span class="pointer-events-none inline-block h-5.5 w-5.5 translate-x-0 rounded-full bg-on-surface transition-transform duration-state-change ease-state-change"></span>
+              </button>
+            </div>
+
+            <!-- Mute Row -->
+            <div class="p-gutter-md flex items-center justify-between gap-gutter-md">
+              <div class="flex items-center gap-gutter-md min-w-0">
+                <span class="inline-flex items-center justify-center w-9 h-9 rounded-md bg-surface-container border border-outline-variant text-secondary shrink-0">
+                  <span class="material-symbols-outlined text-[20px]" aria-hidden="true">volume_off</span>
+                </span>
+                <div class="flex flex-col gap-0.5">
+                  <span class="font-body text-title-md text-on-surface" data-design-text-token="title-md">Mute</span>
+                  <span class="font-body text-body-sm text-on-surface-variant" data-design-text-token="body-sm">
+                    Play the wallpaper without sound
+                  </span>
+                </div>
+              </div>
+              <button type="button" role="switch" aria-checked="false" aria-label="Mute" data-switch data-setting="mute" class="relative inline-flex h-7 w-12 shrink-0 cursor-pointer rounded-full border border-outline-variant bg-surface-container-high p-0.5 transition-colors duration-state-change ease-state-change focus-visible:outline-2 focus-visible:outline-secondary">
+                <span class="pointer-events-none inline-block h-5.5 w-5.5 translate-x-0 rounded-full bg-on-surface transition-transform duration-state-change ease-state-change"></span>
+              </button>
+            </div>
+
+          </div>
+        </section>
+
+        <!-- Section 2: Desktop & System Integration -->
+        <section aria-labelledby="desktop-heading" class="flex flex-col gap-gutter-sm">
+          <h2 id="desktop-heading" class="font-headline text-headline-md text-on-surface" data-design-text-token="headline-md">
+            Desktop
+          </h2>
+
+          <div class="rounded-lg bg-surface-container-low/75 backdrop-blur-md border border-outline-variant divide-y divide-outline-variant overflow-hidden">
+
+            <!-- Start at login -->
+            <div class="p-gutter-md flex items-center justify-between gap-gutter-md">
+              <div class="flex items-center gap-gutter-md min-w-0">
+                <span class="inline-flex items-center justify-center w-9 h-9 rounded-md bg-surface-container border border-outline-variant text-secondary shrink-0">
+                  <span class="material-symbols-outlined text-[20px]" aria-hidden="true">power_settings_new</span>
+                </span>
+                <div class="flex flex-col gap-0.5">
+                  <span class="font-body text-title-md text-on-surface" data-design-text-token="title-md">Start at login</span>
+                  <span class="font-body text-body-sm text-on-surface-variant" data-design-text-token="body-sm">
+                    Keep the wallpaper running after you log in
+                  </span>
+                </div>
+              </div>
+              <button type="button" role="switch" aria-checked="false" aria-label="Start at login" data-switch data-setting="autostart" class="relative inline-flex h-7 w-12 shrink-0 cursor-pointer rounded-full border border-outline-variant bg-surface-container-high p-0.5 transition-colors duration-state-change ease-state-change focus-visible:outline-2 focus-visible:outline-secondary">
+                <span class="pointer-events-none inline-block h-5.5 w-5.5 translate-x-0 rounded-full bg-on-surface transition-transform duration-state-change ease-state-change"></span>
+              </button>
+            </div>
+
+            <!-- Lock screen -->
+            <div class="p-gutter-md flex items-center justify-between gap-gutter-md">
+              <div class="flex items-center gap-gutter-md min-w-0">
+                <span class="inline-flex items-center justify-center w-9 h-9 rounded-md bg-surface-container border border-outline-variant text-secondary shrink-0">
+                  <span class="material-symbols-outlined text-[20px]" aria-hidden="true">lock</span>
+                </span>
+                <div class="flex flex-col gap-0.5">
+                  <span class="font-body text-title-md text-on-surface" data-design-text-token="title-md">Lock screen</span>
+                  <span class="font-body text-body-sm text-on-surface-variant" data-design-text-token="body-sm">
+                    Show the video on the lock screen
+                  </span>
+                </div>
+              </div>
+              <button type="button" role="switch" aria-checked="false" aria-label="Lock screen" data-switch data-setting="lock_screen" class="relative inline-flex h-7 w-12 shrink-0 cursor-pointer rounded-full border border-outline-variant bg-surface-container-high p-0.5 transition-colors duration-state-change ease-state-change focus-visible:outline-2 focus-visible:outline-secondary">
+                <span class="pointer-events-none inline-block h-5.5 w-5.5 translate-x-0 rounded-full bg-on-surface transition-transform duration-state-change ease-state-change"></span>
+              </button>
+            </div>
+
+            <!-- Panel icon -->
+            <div class="p-gutter-md flex items-center justify-between gap-gutter-md">
+              <div class="flex items-center gap-gutter-md min-w-0">
+                <span class="inline-flex items-center justify-center w-9 h-9 rounded-md bg-surface-container border border-outline-variant text-secondary shrink-0">
+                  <span class="material-symbols-outlined text-[20px]" aria-hidden="true">dock_to_bottom</span>
+                </span>
+                <div class="flex flex-col gap-0.5">
+                  <span class="font-body text-title-md text-on-surface" data-design-text-token="title-md">Panel icon</span>
+                  <span class="font-body text-body-sm text-on-surface-variant" data-design-text-token="body-sm">
+                    Show Live Wallpaper in the top bar
+                  </span>
+                </div>
+              </div>
+              <button type="button" role="switch" aria-checked="false" aria-label="Panel icon" data-switch data-setting="panel_icon" class="relative inline-flex h-7 w-12 shrink-0 cursor-pointer rounded-full border border-outline-variant bg-surface-container-high p-0.5 transition-colors duration-state-change ease-state-change focus-visible:outline-2 focus-visible:outline-secondary">
+                <span class="pointer-events-none inline-block h-5.5 w-5.5 translate-x-0 rounded-full bg-on-surface transition-transform duration-state-change ease-state-change"></span>
+              </button>
+            </div>
+
+            <!-- GNOME extension -->
+            <div class="p-gutter-md flex items-center justify-between gap-gutter-md">
+              <div class="flex items-center gap-gutter-md min-w-0">
+                <span class="inline-flex items-center justify-center w-9 h-9 rounded-md bg-surface-container border border-outline-variant text-secondary shrink-0">
+                  <span class="material-symbols-outlined text-[20px]" aria-hidden="true">extension</span>
+                </span>
+                <div class="flex flex-col gap-0.5">
+                  <div class="flex items-center gap-gutter-sm">
+                    <span class="font-body text-title-md text-on-surface" data-design-text-token="title-md">GNOME extension</span>
+                    <span id="ext-badge" class="inline-flex items-center rounded-full bg-secondary-container text-on-secondary-container px-2 py-0.5 font-mono text-mono-sm" data-design-text-token="mono-sm">Checking</span>
+                  </div>
+                  <span id="ext-subtitle" class="font-body text-body-sm text-on-surface-variant" data-design-text-token="body-sm">
+                    Needed on Ubuntu GNOME / Wayland
+                  </span>
+                </div>
+              </div>
+              <button id="ext-manage-btn" type="button" class="shrink-0 inline-flex items-center gap-gutter-xs rounded-full bg-surface-container/80 border border-outline-variant text-on-surface px-gutter-md py-1.5 font-body text-label-lg transition-colors duration-state-change ease-state-change hover:border-secondary">
+                <span id="ext-manage-label" data-design-text-token="label-lg">Install</span>
+              </button>
+            </div>
+
+          </div>
+        </section>
+
+      </main>
+    </div>
+  </div>
+
+  <script>
+    (function () {
+      const ON_SWITCH = 'relative inline-flex h-7 w-12 shrink-0 cursor-pointer rounded-full border border-amber-accent bg-amber-accent p-0.5 transition-colors duration-state-change ease-state-change focus-visible:outline-2 focus-visible:outline-secondary';
+      const OFF_SWITCH = 'relative inline-flex h-7 w-12 shrink-0 cursor-pointer rounded-full border border-outline-variant bg-surface-container-high p-0.5 transition-colors duration-state-change ease-state-change focus-visible:outline-2 focus-visible:outline-secondary';
+      const ON_KNOB = 'pointer-events-none inline-block h-5.5 w-5.5 translate-x-5 rounded-full bg-on-amber-accent transition-transform duration-state-change ease-state-change';
+      const OFF_KNOB = 'pointer-events-none inline-block h-5.5 w-5.5 translate-x-0 rounded-full bg-on-surface transition-transform duration-state-change ease-state-change';
+
+      function nativeSend(msg) {
+        const handler = window.webkit && window.webkit.messageHandlers && window.webkit.messageHandlers.liveWallpaper;
+        if (handler) {
+          handler.postMessage(JSON.stringify(msg));
+          return true;
+        }
+        return false;
+      }
+
+      function setSwitch(sw, on) {
+        sw.setAttribute('aria-checked', on ? 'true' : 'false');
+        sw.className = on ? ON_SWITCH : OFF_SWITCH;
+        const knob = sw.querySelector('span');
+        if (knob) knob.className = on ? ON_KNOB : OFF_KNOB;
+      }
+
+      document.querySelectorAll('[data-switch]').forEach((sw) => {
+        sw.addEventListener('click', () => {
+          const next = sw.getAttribute('aria-checked') !== 'true';
+          setSwitch(sw, next);
+          nativeSend({ cmd: sw.getAttribute('data-setting'), value: next });
+        });
+      });
+
+      document.querySelectorAll('[data-page]').forEach((link) => {
+        link.addEventListener('click', (event) => {
+          const page = link.getAttribute('data-page');
+          if (page === 'import') {
+            event.preventDefault();
+            nativeSend({ cmd: 'import' });
+            return;
+          }
+          if (nativeSend({ cmd: 'navigate', page: page })) {
+            event.preventDefault();
+          }
+        });
+      });
+
+      const chooseBtn = document.getElementById('choose-video-btn');
+      if (chooseBtn) {
+        chooseBtn.addEventListener('click', () => nativeSend({ cmd: 'import' }));
+      }
+      const importBtn = document.getElementById('import-scene-btn');
+      if (importBtn) {
+        importBtn.addEventListener('click', (event) => {
+          event.preventDefault();
+          nativeSend({ cmd: 'import' });
+        });
+      }
+      const pauseBtn = document.getElementById('global-pause-btn');
+      if (pauseBtn) {
+        pauseBtn.addEventListener('click', () => {
+          const pauseSwitch = document.querySelector('[data-setting="pause"]');
+          const next = !(pauseSwitch && pauseSwitch.getAttribute('aria-checked') === 'true');
+          nativeSend({ cmd: 'pause', value: next });
+        });
+      }
+      const extBtn = document.getElementById('ext-manage-btn');
+      if (extBtn) {
+        extBtn.addEventListener('click', () => nativeSend({ cmd: 'install' }));
+      }
+      const search = document.getElementById('search-input-01');
+      const searchForm = search && search.closest('form');
+      if (searchForm) {
+        searchForm.addEventListener('submit', (event) => event.preventDefault());
+      }
+
+      window.LIVE_WALL_APPLY_STATE = function (state) {
+        if (!state) return;
+        const map = {
+          pause: !!state.paused,
+          pause_on_focus: !!state.pause_on_focus,
+          mute: !!state.muted,
+          autostart: !!state.autostart,
+          lock_screen: !!state.lock_screen,
+          panel_icon: !!state.panel_icon,
+        };
+        Object.keys(map).forEach((key) => {
+          const sw = document.querySelector('[data-setting="' + key + '"]');
+          if (sw) setSwitch(sw, map[key]);
+        });
+        const filenameEl = document.getElementById('video-filename');
+        if (filenameEl) filenameEl.textContent = state.video_name || 'Choose a video';
+        const preview = document.getElementById('video-preview');
+        if (preview && state.current_preview) preview.src = state.current_preview;
+        if (pauseBtn) {
+          const icon = pauseBtn.querySelector('.material-symbols-outlined');
+          if (icon) icon.textContent = state.paused ? 'play_arrow' : 'pause';
+        }
+        const badge = document.getElementById('ext-badge');
+        if (badge) badge.textContent = state.extension_badge || 'Unknown';
+        const subtitle = document.getElementById('ext-subtitle');
+        if (subtitle) subtitle.textContent = state.extension_subtitle || subtitle.textContent;
+        const extLabel = document.getElementById('ext-manage-label');
+        if (extLabel) extLabel.textContent = state.extension_button || 'Install';
+        const status = document.getElementById('status-badge');
+        if (status && status.lastElementChild) {
+          status.lastElementChild.textContent = state.paused ? 'Paused' : 'Synced';
+        }
+      };
+    })();
+  </script>
+
+
+</body></html>

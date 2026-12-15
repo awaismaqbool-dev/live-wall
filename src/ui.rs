@@ -24,6 +24,7 @@ struct BridgeMsg {
     cmd: String,
     path: Option<String>,
     value: Option<bool>,
+    page: Option<String>,
 }
 
 pub fn present(app: &adw::Application, state: &Rc<AppState>) {
@@ -112,12 +113,7 @@ fn build(app: &adw::Application, state: &Rc<AppState>) {
         webview: webview.clone(),
     }));
 
-    if let Some(html) = ui_html_path() {
-        match glib::filename_to_uri(&html, None) {
-            Ok(uri) => webview.load_uri(&uri),
-            Err(err) => show_toast(state, &format!("Could not open the Aether UI: {err}")),
-        }
-    } else {
+    if !load_ui_page(state, &webview, "library") {
         show_toast(
             state,
             "Could not find wallpaper_library_aether.html next to the project.",
@@ -163,14 +159,69 @@ fn ui_state_json(state: &AppState) -> String {
             })
         })
         .collect();
+    let video_name = config
+        .video_file()
+        .and_then(|p| p.file_name())
+        .and_then(|n| n.to_str())
+        .unwrap_or("Choose a video")
+        .to_string();
+    let current_preview = config
+        .video_path
+        .as_ref()
+        .and_then(|path| {
+            state
+                .library
+                .borrow()
+                .items
+                .iter()
+                .find(|item| &item.path == path)
+                .and_then(|item| preview_src(item.preview.as_deref()))
+        });
+    let (extension_badge, extension_subtitle, extension_button) = extension_status();
     serde_json::json!({
         "current_path": config.video_path,
+        "video_name": video_name,
+        "current_preview": current_preview,
         "paused": config.paused,
         "muted": config.muted,
         "pause_on_focus": config.pause_on_focus,
+        "autostart": install::autostart_enabled(),
+        "lock_screen": config.lock_screen,
+        "panel_icon": config.panel_icon,
+        "extension_badge": extension_badge,
+        "extension_subtitle": extension_subtitle,
+        "extension_button": extension_button,
         "items": items,
     })
     .to_string()
+}
+
+fn extension_status() -> (&'static str, &'static str, &'static str) {
+    if install::user_extensions_disabled() {
+        (
+            "Disabled",
+            "Turn on GNOME user extensions, then install Live Wallpaper.",
+            "Enable",
+        )
+    } else if !install::extension_installed() {
+        (
+            "Missing",
+            "Needed on Ubuntu GNOME / Wayland so the video sits behind windows.",
+            "Install",
+        )
+    } else if !install::extension_enabled() {
+        (
+            "Installed",
+            "Enable it, then log out once so GNOME can load it.",
+            "Enable",
+        )
+    } else {
+        (
+            "Active",
+            "Shell bridge for lock screen playback and top bar controls.",
+            "Reinstall",
+        )
+    }
 }
 
 fn preview_src(path: Option<&str>) -> Option<String> {
@@ -182,16 +233,41 @@ fn preview_src(path: Option<&str>) -> Option<String> {
     ))
 }
 
-fn ui_html_path() -> Option<PathBuf> {
+fn ui_dir() -> Option<PathBuf> {
     let candidates = [
-        glib::home_dir().join("awais-projects/live-wall/wallpaper_library_aether.html"),
-        PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("wallpaper_library_aether.html"),
-        glib::user_data_dir()
-            .join("live-wallpaper")
-            .join("ui")
-            .join("wallpaper_library_aether.html"),
+        glib::home_dir().join("awais-projects/live-wall"),
+        PathBuf::from(env!("CARGO_MANIFEST_DIR")),
+        glib::user_data_dir().join("live-wallpaper").join("ui"),
     ];
-    candidates.into_iter().find(|p| p.is_file())
+    candidates
+        .into_iter()
+        .find(|dir| dir.join("wallpaper_library_aether.html").is_file())
+}
+
+fn ui_page_file(page: &str) -> Option<PathBuf> {
+    let dir = ui_dir()?;
+    let name = match page {
+        "settings" | "performance" => "settings_aether.html",
+        _ => "wallpaper_library_aether.html",
+    };
+    let path = dir.join(name);
+    path.is_file().then_some(path)
+}
+
+fn load_ui_page(state: &AppState, webview: &webkit6::WebView, page: &str) -> bool {
+    let Some(path) = ui_page_file(page) else {
+        return false;
+    };
+    match glib::filename_to_uri(&path, None) {
+        Ok(uri) => {
+            webview.load_uri(&uri);
+            true
+        }
+        Err(err) => {
+            show_toast(state, &format!("Could not open the Aether UI: {err}"));
+            false
+        }
+    }
 }
 
 fn js_to_string(value: &javascriptcore::Value) -> String {
@@ -244,6 +320,42 @@ fn handle_bridge(
                 state.config.borrow().save();
                 player::apply_playback(state);
                 refresh(state);
+            }
+        }
+        "autostart" => {
+            if let Some(value) = msg.value {
+                match install::set_autostart(value) {
+                    Ok(()) => {
+                        state.config.borrow_mut().autostart = value;
+                        state.config.borrow().save();
+                    }
+                    Err(err) => show_toast(state, &format!("Could not change autostart: {err}")),
+                }
+                refresh(state);
+            }
+        }
+        "lock_screen" => {
+            if let Some(value) = msg.value {
+                state.config.borrow_mut().lock_screen = value;
+                state.config.borrow().save();
+                refresh(state);
+            }
+        }
+        "panel_icon" => {
+            if let Some(value) = msg.value {
+                state.config.borrow_mut().panel_icon = value;
+                state.config.borrow().save();
+                refresh(state);
+            }
+        }
+        "navigate" => {
+            let page = msg.page.as_deref().unwrap_or("library");
+            let ui = state.ui.borrow();
+            let Some(ui) = ui.as_ref() else {
+                return;
+            };
+            if !load_ui_page(state, &ui.webview, page) {
+                show_toast(state, "That Aether screen is not available yet.");
             }
         }
         "install" => install_and_enable(app, state),

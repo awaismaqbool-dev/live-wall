@@ -139,7 +139,7 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
 
         <!-- Primary Navigation -->
         <nav aria-label="Primary navigation" class="flex flex-col gap-gutter-xs">
-          <a href="#library" aria-current="page" class="flex items-center gap-gutter-sm px-gutter-md py-2.5 rounded-md bg-primary/20 border border-secondary/40 text-on-surface font-semibold">
+          <a href="wallpaper_library_aether.html" data-page="library" aria-current="page" class="flex items-center gap-gutter-sm px-gutter-md py-2.5 rounded-md bg-primary/20 border border-secondary/40 text-on-surface font-semibold">
             <span class="material-symbols-outlined text-[20px] text-secondary" style="font-variation-settings: &#39;FILL&#39; 1;" aria-hidden="true">grid_view</span>
             <span class="font-body text-label-lg" data-design-text-token="label-lg">Library</span>
           </a>
@@ -147,11 +147,11 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
             <span class="material-symbols-outlined text-[20px]" aria-hidden="true">desktop_windows</span>
             <span class="font-body text-label-lg" data-design-text-token="label-lg">Displays</span>
           </a>
-          <a href="#imports" class="flex items-center gap-gutter-sm px-gutter-md py-2.5 rounded-md text-on-surface-variant hover:text-on-surface hover:bg-surface-container/60 transition-colors duration-state-change ease-state-change">
+          <a href="#imports" data-page="import" class="flex items-center gap-gutter-sm px-gutter-md py-2.5 rounded-md text-on-surface-variant hover:text-on-surface hover:bg-surface-container/60 transition-colors duration-state-change ease-state-change">
             <span class="material-symbols-outlined text-[20px]" aria-hidden="true">folder_open</span>
             <span class="font-body text-label-lg" data-design-text-token="label-lg">Local imports</span>
           </a>
-          <a href="#performance" class="flex items-center gap-gutter-sm px-gutter-md py-2.5 rounded-md text-on-surface-variant hover:text-on-surface hover:bg-surface-container/60 transition-colors duration-state-change ease-state-change">
+          <a href="settings_aether.html" data-page="settings" class="flex items-center gap-gutter-sm px-gutter-md py-2.5 rounded-md text-on-surface-variant hover:text-on-surface hover:bg-surface-container/60 transition-colors duration-state-change ease-state-change">
             <span class="material-symbols-outlined text-[20px]" aria-hidden="true">speed</span>
             <span class="font-body text-label-lg" data-design-text-token="label-lg">Performance</span>
           </a>
@@ -303,7 +303,11 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
 
       function nativeSend(msg) {
         const handler = window.webkit && window.webkit.messageHandlers && window.webkit.messageHandlers.liveWallpaper;
-        if (handler) handler.postMessage(JSON.stringify(msg));
+        if (handler) {
+          handler.postMessage(JSON.stringify(msg));
+          return true;
+        }
+        return false;
       }
 
       function fileUrl(path) {
@@ -436,6 +440,20 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
           render((active && active.getAttribute('data-filter')) || 'all', search.value);
         });
       }
+
+      document.querySelectorAll('[data-page]').forEach((link) => {
+        link.addEventListener('click', (event) => {
+          const page = link.getAttribute('data-page');
+          if (page === 'import') {
+            event.preventDefault();
+            nativeSend({ cmd: 'import' });
+            return;
+          }
+          if (nativeSend({ cmd: 'navigate', page: page })) {
+            event.preventDefault();
+          }
+        });
+      });
 
       const importBtn = document.getElementById('import-scene-btn');
       if (importBtn) {
