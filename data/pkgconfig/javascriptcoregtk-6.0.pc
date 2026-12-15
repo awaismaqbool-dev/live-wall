@@ -1,0 +1,11 @@
+prefix=/usr
+exec_prefix=${prefix}
+libdir=/home/awais/awais-projects/live-wall/data/lib
+includedir=/usr/include
+
+Name: JavaScriptCoreGTK
+Description: JavaScript engine (runtime stub; headers not required)
+Version: 2.52.6
+Requires: glib-2.0 gobject-2.0
+Libs: -L${libdir} -ljavascriptcoregtk-6.0
+Cflags: -I${includedir}

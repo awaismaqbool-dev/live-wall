@@ -1,0 +1,466 @@
+<!DOCTYPE html><html lang="en"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Wallpaper Library — Aether</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'amber-accent': '#FF9500',
+        'on-amber-accent': '#2D1600',
+        'warm-peach': '#FFE2B3',
+        'on-warm-peach': '#2D1600',
+        'cobalt-blue': '#1D4ED8',
+        'on-cobalt-blue': '#FFFFFF',
+        'sky-cyan': '#0EA5E9',
+        'on-sky-cyan': '#001E2F',
+        'midnight-navy': '#0B1220',
+        'primary': '#1D4ED8',
+        'on-primary': '#FFFFFF',
+        'primary-container': '#0039B5',
+        'on-primary-container': '#EFEFFF',
+        'secondary': '#0EA5E9',
+        'on-secondary': '#001E2F',
+        'secondary-container': '#00344D',
+        'on-secondary-container': '#C9E6FF',
+        'tertiary': '#FF9500',
+        'on-tertiary': '#2D1600',
+        'error': '#FF5449',
+        'on-error': '#410002',
+        'background': '#0B1220',
+        'on-background': '#EDF0FF',
+        'surface': '#0B1220',
+        'surface-container-lowest': '#080D18',
+        'surface-container-low': '#151B2A',
+        'surface-container': '#1E263A',
+        'surface-container-high': '#2A3040',
+        'on-surface': '#EDF0FF',
+        'on-surface-variant': '#C0C6DA',
+        'outline': '#707789',
+        'outline-variant': '#2A3040',
+      },
+      borderRadius: {
+        'sm': '4px',
+        'DEFAULT': '8px',
+        'md': '12px',
+        'lg': '16px',
+        'xl': '24px',
+        'full': '9999px',
+      },
+      spacing: {
+        'gutter-xs': '4px',
+        'gutter-sm': '8px',
+        'gutter-md': '16px',
+        'gutter-lg': '24px',
+        'gutter-xl': '32px',
+        'section': '40px',
+        'page-margin': '24px',
+      },
+      fontFamily: {
+        'display': ['"Afacad Flux"', 'sans-serif'],
+        'headline': ['"Afacad Flux"', 'sans-serif'],
+        'title': ['"Instrument Sans"', 'sans-serif'],
+        'body': ['"Instrument Sans"', 'sans-serif'],
+        'label': ['"Instrument Sans"', 'sans-serif'],
+        'mono': ['"Source Code Pro"', 'monospace'],
+      },
+      fontSize: {
+        'display-lg': ['36px', { lineHeight: '42px', letterSpacing: '-0.5px', fontWeight: '600' }],
+        'display-lg-mobile': ['28px', { lineHeight: '34px', letterSpacing: '-0.25px', fontWeight: '600' }],
+        'headline-lg': ['24px', { lineHeight: '30px', letterSpacing: '-0.2px', fontWeight: '600' }],
+        'headline-md': ['20px', { lineHeight: '26px', letterSpacing: '-0.1px', fontWeight: '600' }],
+        'title-md': ['16px', { lineHeight: '22px', letterSpacing: '0px', fontWeight: '600' }],
+        'body-md': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-sm': ['12px', { lineHeight: '16px', letterSpacing: '0.1px', fontWeight: '400' }],
+        'label-lg': ['14px', { lineHeight: '20px', letterSpacing: '0.1px', fontWeight: '600' }],
+        'label-sm': ['12px', { lineHeight: '16px', letterSpacing: '0.2px', fontWeight: '600' }],
+        'mono-sm': ['12px', { lineHeight: '16px', letterSpacing: '0px', fontWeight: '500' }],
+      },
+      transitionDuration: {
+        'state-change': '120ms',
+        'surface-enter': '200ms',
+        'surface-exit': '150ms',
+      },
+      transitionDelay: {
+        'state-change': '0ms',
+        'surface-enter': '0ms',
+        'surface-exit': '0ms',
+      },
+      transitionTimingFunction: {
+        'state-change': 'ease-out',
+        'surface-enter': 'cubic-bezier(0.2, 0, 0, 1)',
+        'surface-exit': 'cubic-bezier(0.3, 0, 1, 1)',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=Afacad+Flux:wght@600&amp;family=Instrument+Sans:wght@400;600&amp;family=Source+Code+Pro:wght@500&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
+  <style>
+    .material-symbols-outlined, .material-symbols-rounded, .material-symbols-sharp, .material-icons {
+      display: inline-block; width: 1em; height: 1em; line-height: 1 !important;
+      box-sizing: content-box; overflow: hidden; white-space: nowrap; direction: ltr; vertical-align: middle;
+    }
+    [hidden] { display: none !important; }
+  </style>
+</head>
+<body class="bg-surface text-on-surface font-body antialiased">
+
+  <!-- Ambient Background Glows (purely subtle radial atmosphere for glassmorphism) -->
+  <div class="min-h-[1024px] bg-surface text-on-surface flex relative overflow-x-hidden" data-stitch-vh="min-h-[1024px]===min-h-screen">
+    <div class="pointer-events-none fixed inset-0 overflow-hidden z-0" aria-hidden="true">
+      <div class="absolute -top-32 -left-24 w-96 h-96 rounded-full bg-primary/20 blur-3xl"></div>
+      <div class="absolute top-1/3 right-0 w-96 h-96 rounded-full bg-secondary/15 blur-3xl"></div>
+      <div class="absolute bottom-0 left-1/3 w-80 h-80 rounded-full bg-amber-accent/10 blur-3xl"></div>
+    </div>
+
+    <!-- Left Glassmorphic Sidebar -->
+    <aside class="relative z-20 w-64 shrink-0 min-h-[1024px] bg-surface-container-low/75 backdrop-blur-md border-r border-outline-variant flex flex-col justify-between p-gutter-md" data-stitch-vh="min-h-[1024px]===min-h-screen">
+      <div class="flex flex-col gap-gutter-lg">
+        <!-- Brand Mark -->
+        <div class="flex items-center justify-between px-gutter-sm pt-1">
+          <div class="flex items-center gap-gutter-sm">
+            <div class="w-9 h-9 rounded-md bg-primary border border-secondary/60 flex items-center justify-center text-on-primary font-headline text-headline-md">
+              A
+            </div>
+            <div>
+              <span class="font-headline text-headline-md text-on-surface block leading-none" data-design-text-token="headline-md">Aether</span>
+              <span class="font-mono text-mono-sm text-on-surface-variant" data-design-text-token="mono-sm">Studio 2.4</span>
+            </div>
+          </div>
+          <span class="inline-flex items-center rounded-full bg-secondary-container text-on-secondary-container px-2 py-0.5 font-mono text-mono-sm" data-design-text-token="mono-sm">LIVE</span>
+        </div>
+
+        <!-- Primary Navigation -->
+        <nav aria-label="Primary navigation" class="flex flex-col gap-gutter-xs">
+          <a href="#library" aria-current="page" class="flex items-center gap-gutter-sm px-gutter-md py-2.5 rounded-md bg-primary/20 border border-secondary/40 text-on-surface font-semibold">
+            <span class="material-symbols-outlined text-[20px] text-secondary" style="font-variation-settings: &#39;FILL&#39; 1;" aria-hidden="true">grid_view</span>
+            <span class="font-body text-label-lg" data-design-text-token="label-lg">Library</span>
+          </a>
+          <a href="#monitors" class="flex items-center gap-gutter-sm px-gutter-md py-2.5 rounded-md text-on-surface-variant hover:text-on-surface hover:bg-surface-container/60 transition-colors duration-state-change ease-state-change">
+            <span class="material-symbols-outlined text-[20px]" aria-hidden="true">desktop_windows</span>
+            <span class="font-body text-label-lg" data-design-text-token="label-lg">Displays</span>
+          </a>
+          <a href="#imports" class="flex items-center gap-gutter-sm px-gutter-md py-2.5 rounded-md text-on-surface-variant hover:text-on-surface hover:bg-surface-container/60 transition-colors duration-state-change ease-state-change">
+            <span class="material-symbols-outlined text-[20px]" aria-hidden="true">folder_open</span>
+            <span class="font-body text-label-lg" data-design-text-token="label-lg">Local imports</span>
+          </a>
+          <a href="#performance" class="flex items-center gap-gutter-sm px-gutter-md py-2.5 rounded-md text-on-surface-variant hover:text-on-surface hover:bg-surface-container/60 transition-colors duration-state-change ease-state-change">
+            <span class="material-symbols-outlined text-[20px]" aria-hidden="true">speed</span>
+            <span class="font-body text-label-lg" data-design-text-token="label-lg">Performance</span>
+          </a>
+        </nav>
+      </div>
+
+      <!-- Bottom GPU Telemetry & Playback Control -->
+      <div class="rounded-lg bg-surface-container/70 backdrop-blur-md border border-outline-variant p-gutter-md flex flex-col gap-gutter-sm">
+        <div class="flex items-center justify-between">
+          <span class="font-body text-label-sm text-on-surface-variant" data-design-text-token="label-sm">Engine load</span>
+          <span class="font-mono text-mono-sm text-secondary tabular-nums" data-design-text-token="mono-sm">2.4% GPU</span>
+        </div>
+        <div class="w-full h-1.5 rounded-full bg-surface-container-lowest overflow-hidden">
+          <div class="h-full w-1/5 rounded-full bg-gradient-to-r from-secondary to-amber-accent"></div>
+        </div>
+        <div class="flex items-center justify-between pt-1">
+          <span class="font-body text-body-sm text-on-surface-variant" data-design-text-token="body-sm">Auto-pause on fullscreen</span>
+          <button id="global-pause-btn" data-component-id="button-icon" data-component-type="button" data-component-variant="icon" type="button" aria-label="Pause all live wallpapers" class="inline-flex items-center justify-center w-8 h-8 rounded-full bg-surface-container-high border border-outline-variant text-on-surface hover:border-secondary transition-colors duration-state-change ease-state-change">
+            <span class="material-symbols-outlined text-[18px]">pause</span>
+          </button>
+        </div>
+      </div>
+    </aside>
+
+    <!-- Main Content Column -->
+    <div class="relative z-10 flex-1 min-w-0 flex flex-col">
+
+      <!-- Sticky Glass Top Bar -->
+      <header class="sticky top-0 z-20 bg-surface/75 backdrop-blur-md border-b border-outline-variant px-page-margin py-gutter-md flex items-center justify-between gap-gutter-md">
+        <!-- COMPONENT: searchbar-standard -->
+        <form data-component-id="searchbar-standard" data-component-type="searchbar" data-component-variant="standard" role="search" class="flex-1 max-w-md flex items-center gap-gutter-sm rounded-full bg-surface-container-low/80 backdrop-blur-md border border-outline-variant px-gutter-md py-2 focus-within:border-secondary">
+          <span class="material-symbols-outlined text-[18px] text-on-surface-variant" aria-hidden="true">search</span>
+          <input id="search-input-01" type="search" aria-label="Search wallpapers" placeholder="Search shaders, 4K loops, or local files..." class="w-full bg-transparent border-none p-0 font-body text-body-md text-on-surface placeholder:text-on-surface-variant focus:ring-0">
+          <button type="submit" aria-label="Submit search" class="inline-flex items-center justify-center rounded-full bg-surface-container-high px-gutter-sm py-0.5 font-mono text-mono-sm text-on-surface-variant hover:text-on-surface">
+            <span data-design-text-token="mono-sm">⌘K</span>
+          </button>
+        </form>
+
+        <div class="flex items-center gap-gutter-sm shrink-0">
+          <!-- Active Target Monitor Chip -->
+          <button id="target-display-btn" data-component-id="chip-with-icon" data-component-type="chip" data-component-variant="with-icon" type="button" class="inline-flex items-center gap-gutter-xs rounded-full bg-surface-container/75 backdrop-blur-md border border-outline-variant text-on-surface px-gutter-md py-2 font-body text-body-sm transition-colors duration-state-change ease-state-change hover:border-secondary">
+            <span class="material-symbols-outlined text-[16px] text-secondary" aria-hidden="true">desktop_windows</span>
+            <span id="target-display-label" data-design-text-token="body-sm">Target: Display 1</span>
+          </button>
+
+          <!-- Import Scene CTA -->
+          <button id="import-scene-btn" data-component-id="button-with-icon" data-component-type="button" data-component-variant="with-icon" type="button" class="inline-flex items-center justify-center gap-gutter-sm rounded-full bg-amber-accent text-on-amber-accent px-gutter-lg py-2 font-body text-label-lg transition-colors duration-state-change ease-state-change hover:bg-warm-peach active:scale-[0.98]">
+            <span class="material-symbols-outlined text-[18px]" aria-hidden="true">add_to_queue</span>
+            <span data-design-text-token="label-lg">Import scene</span>
+          </button>
+        </div>
+      </header>
+
+      <!-- Workspace Body -->
+      <main class="px-page-margin py-gutter-lg flex flex-col gap-gutter-lg">
+
+        <!-- Multi-Monitor Active Strip -->
+        <section aria-labelledby="monitors-heading" class="flex flex-col gap-gutter-sm">
+          <div class="flex items-center justify-between">
+            <h1 id="monitors-heading" class="font-headline text-headline-lg text-on-surface" data-design-text-token="headline-lg">
+              Active displays
+            </h1>
+            <button id="span-toggle-btn" type="button" class="inline-flex items-center gap-gutter-xs rounded-full bg-surface-container/70 backdrop-blur-md border border-outline-variant px-gutter-md py-1 font-body text-body-sm text-on-surface-variant hover:text-on-surface hover:border-secondary transition-colors duration-state-change ease-state-change">
+              <span class="material-symbols-outlined text-[16px] text-secondary" aria-hidden="true">view_week</span>
+              <span data-design-text-token="body-sm">Span across displays</span>
+            </button>
+          </div>
+
+          <div class="grid grid-cols-1 md:grid-cols-2 gap-gutter-md">
+            <!-- Display 1 Card -->
+            <div data-display-card="1" role="button" tabindex="0" data-component-id="card-interactive" data-component-type="card" data-component-variant="interactive" class="rounded-lg bg-surface-container/75 backdrop-blur-md border border-secondary p-gutter-md flex items-center gap-gutter-md cursor-pointer transition-colors duration-state-change ease-state-change hover:bg-surface-container-high">
+              <img id="display-1-thumb" src="https://lh3.googleusercontent.com/aida/ALJJyrCwVJY7Uc3CvxF4Lzdxtw2J-4USQcZog3WbmjEfLKbtbVTTyS4yfSP5NOzSAemD14E6H0ANHrYUG_zcvO57vcfhOOfhATmSfRpjuHzMidWEHZBK4HTmChyZ5X0txN5PihcyehJ9rHaeJeK6A6VX7_lrJsAFkXx78qtY1kdZa0wDsC1ZDaLBa4GmYsiO9YnFzJ9O6Wuz05--KNkabv_qmCqca6GsIhoRQf-9cHaUScqvYKh7j-IzrnM_Upc" alt="Active wallpaper on Display 1" class="w-28 h-16 object-cover rounded-md shrink-0 border border-outline-variant">
+              <div class="flex-1 min-w-0 flex flex-col gap-0.5">
+                <div class="flex items-center justify-between gap-gutter-sm">
+                  <span class="font-body text-title-md text-on-surface" data-design-text-token="title-md">Display 1 · Ultrawide</span>
+                  <span class="font-mono text-mono-sm text-secondary" data-design-text-token="mono-sm">Target</span>
+                </div>
+                <span id="display-1-title" class="font-body text-body-md text-on-surface-variant truncate" data-design-text-token="body-md">Solaris Drift</span>
+                <span class="font-mono text-mono-sm text-on-surface-variant tabular-nums" data-design-text-token="mono-sm">3440×1440 · 144 Hz · 60 FPS</span>
+              </div>
+            </div>
+
+            <!-- Display 2 Card -->
+            <div data-display-card="2" role="button" tabindex="0" data-component-id="card-interactive-2" data-component-type="card" data-component-variant="interactive" class="rounded-lg bg-surface-container-low/70 backdrop-blur-md border border-outline-variant p-gutter-md flex items-center gap-gutter-md cursor-pointer transition-colors duration-state-change ease-state-change hover:bg-surface-container">
+              <img id="display-2-thumb" src="https://lh3.googleusercontent.com/aida/ALJJyrAs_0an7YPp3tOfIXclwUs0IjyFmBlWr487Vz8gB1Xb6KysWMyCK--VtfuGnx738qMTEql5N9K7n9w0LM-U_CX3YVaLzn_fJKhUSd5EpmHC4nDlQFHKHWvxevZ112gLwK4ag9C5JlCVZwxGZPGxWzyMyALAVEezCJGuu6_5UpJ2wYkSI9NLkT8LOb2XGQfZiiJKfb6OefkYnegFbTt3TPvN2fBacxWQ7wrVOzPxWqAzklt29g6FYdLJyg" alt="Active wallpaper on Display 2" class="w-28 h-16 object-cover rounded-md shrink-0 border border-outline-variant">
+              <div class="flex-1 min-w-0 flex flex-col gap-0.5">
+                <div class="flex items-center justify-between gap-gutter-sm">
+                  <span class="font-body text-title-md text-on-surface" data-design-text-token="title-md">Display 2 · Side Monitor</span>
+                  <span class="font-mono text-mono-sm text-on-surface-variant" data-design-text-token="mono-sm">Synced</span>
+                </div>
+                <span id="display-2-title" class="font-body text-body-md text-on-surface-variant truncate" data-design-text-token="body-md">Cobalt Fluid</span>
+                <span class="font-mono text-mono-sm text-on-surface-variant tabular-nums" data-design-text-token="mono-sm">2560×1440 · 60 Hz · 60 FPS</span>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- Library Gallery Section -->
+        <section aria-labelledby="gallery-heading" class="flex flex-col gap-gutter-md">
+          <div class="flex flex-wrap items-center justify-between gap-gutter-md">
+            <h2 id="gallery-heading" class="font-headline text-headline-lg text-on-surface" data-design-text-token="headline-lg">
+              Wallpaper library
+            </h2>
+
+            <!-- Category Filter Chips -->
+            <div class="flex flex-wrap items-center gap-gutter-sm" role="group" aria-label="Filter by source type">
+              <button data-filter="all" data-component-id="chip-filter-selected" data-component-type="chip" data-component-variant="filter" aria-pressed="true" type="button" class="inline-flex items-center rounded-full bg-primary text-on-primary px-gutter-md py-1.5 font-body text-label-lg transition-colors duration-state-change ease-state-change">
+                <span data-design-text-token="label-lg">All scenes</span>
+              </button>
+              <button data-filter="shader" data-component-id="chip-action" data-component-type="chip" data-component-variant="filter" aria-pressed="false" type="button" class="inline-flex items-center rounded-full bg-surface-container/75 backdrop-blur-md border border-outline-variant text-on-surface-variant px-gutter-md py-1.5 font-body text-label-lg transition-colors duration-state-change ease-state-change hover:text-on-surface hover:bg-surface-container-high">
+                <span data-design-text-token="label-lg">Shaders</span>
+              </button>
+              <button data-filter="video" data-component-id="chip-action" data-component-type="chip" data-component-variant="filter" aria-pressed="false" type="button" class="inline-flex items-center rounded-full bg-surface-container/75 backdrop-blur-md border border-outline-variant text-on-surface-variant px-gutter-md py-1.5 font-body text-label-lg transition-colors duration-state-change ease-state-change hover:text-on-surface hover:bg-surface-container-high">
+                <span data-design-text-token="label-lg">Local video</span>
+              </button>
+              <button data-filter="web" data-component-id="chip-action" data-component-type="chip" data-component-variant="filter" aria-pressed="false" type="button" class="inline-flex items-center rounded-full bg-surface-container/75 backdrop-blur-md border border-outline-variant text-on-surface-variant px-gutter-md py-1.5 font-body text-label-lg transition-colors duration-state-change ease-state-change hover:text-on-surface hover:bg-surface-container-high">
+                <span data-design-text-token="label-lg">Web &amp; Interactive</span>
+              </button>
+            </div>
+          </div>
+
+          <!-- History grid — filled from library.js (applied videos + JPEG snapshots) -->
+          <div id="library-empty" class="hidden rounded-lg bg-surface-container-low/75 backdrop-blur-md border border-outline-variant px-gutter-lg py-gutter-xl text-on-surface-variant font-body text-body-md">
+            Videos you apply in Live Wallpaper show up here with a snapshot preview. Apply one again from this grid.
+          </div>
+          <div id="library-grid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-gutter-lg items-stretch"></div>
+        </section>
+
+      </main>
+    </div>
+  </div>
+
+  <script src="library.js"></script>
+  <script>
+    (function () {
+      let targetDisplay = '1';
+      const targetLabel = document.getElementById('target-display-label');
+      const displayCards = document.querySelectorAll('[data-display-card]');
+      const filterButtons = document.querySelectorAll('[data-filter]');
+      const grid = document.getElementById('library-grid');
+      const empty = document.getElementById('library-empty');
+      const search = document.getElementById('search-input-01');
+      let items = (window.LIVE_WALL_LIBRARY && window.LIVE_WALL_LIBRARY.items) || [];
+      let currentPath = '';
+      let paused = false;
+      if (!grid || !empty) {
+        return;
+      }
+
+      function nativeSend(msg) {
+        const handler = window.webkit && window.webkit.messageHandlers && window.webkit.messageHandlers.liveWallpaper;
+        if (handler) handler.postMessage(JSON.stringify(msg));
+      }
+
+      function fileUrl(path) {
+        if (!path) return '';
+        if (path.startsWith('file:')) return path;
+        return 'file://' + encodeURI(path);
+      }
+
+      function extLabel(path) {
+        const name = (path.split('/').pop() || '').toLowerCase();
+        if (name.endsWith('.webm')) return 'Local WebM';
+        if (name.endsWith('.mkv')) return 'Local MKV';
+        if (name.endsWith('.mov')) return 'Local MOV';
+        return 'Local MP4';
+      }
+
+      function previewSrc(item) {
+        if (!item || !item.preview) return '';
+        if (item.preview.startsWith('data:') || item.preview.startsWith('file:')) return item.preview;
+        return fileUrl(item.preview);
+      }
+
+      function applyToDisplay(item) {
+        const thumbEl = document.getElementById(`display-${targetDisplay}-thumb`);
+        const titleEl = document.getElementById(`display-${targetDisplay}-title`);
+        const src = previewSrc(item);
+        if (thumbEl && src) thumbEl.src = src;
+        if (titleEl) titleEl.textContent = item.title || item.path;
+      }
+
+      function applyItem(item) {
+        applyToDisplay(item);
+        nativeSend({ cmd: 'apply', path: item.path });
+      }
+
+      function cardHtml(item) {
+        const title = item.title || 'Video';
+        const preview = previewSrc(item);
+        const isApplied = !!(item.applied || (currentPath && item.path === currentPath));
+        const img = preview
+          ? `<img src="${preview}" alt="${title}" class="w-full h-44 object-cover bg-surface-container-lowest">`
+          : `<div class="w-full h-44 bg-surface-container-lowest"></div>`;
+        const border = isApplied ? 'border-secondary' : 'border-outline-variant';
+        return `
+          <article data-category="video" data-scene-title="${title.replace(/"/g, '&quot;')}" class="h-full rounded-lg bg-surface-container-low/75 backdrop-blur-md border ${border} overflow-hidden flex flex-col">
+            <div class="relative">
+              ${img}
+              <span class="absolute top-3 left-3 inline-flex items-center rounded-full bg-surface/80 backdrop-blur-md border border-outline-variant px-2.5 py-0.5 font-mono text-mono-sm text-on-surface tabular-nums">
+                ${extLabel(item.path)} · snapshot
+              </span>
+            </div>
+            <div class="p-gutter-md flex-1 flex flex-col justify-between gap-gutter-md">
+              <div class="flex flex-col gap-gutter-xs">
+                <h3 class="font-headline text-headline-md text-on-surface">${title}</h3>
+                <p class="font-body text-body-sm text-on-surface-variant truncate" title="${item.path}">${item.path}</p>
+              </div>
+              <footer class="flex items-center justify-between pt-gutter-sm border-t border-outline-variant">
+                <span class="font-mono text-mono-sm text-on-surface-variant">${isApplied ? 'on desktop' : 'preview'}</span>
+                <button data-apply-scene type="button" ${isApplied ? 'disabled' : ''} class="shrink-0 inline-flex items-center rounded-full ${isApplied ? 'bg-secondary-container text-on-secondary-container' : 'bg-primary text-on-primary hover:bg-primary-container'} px-gutter-md py-1.5 font-body text-label-lg">
+                  ${isApplied ? 'Applied' : 'Apply'}
+                </button>
+              </footer>
+            </div>
+          </article>`;
+      }
+
+      function render(filter, query) {
+        const q = (query || '').trim().toLowerCase();
+        const shown = items.filter((item) => {
+          const catOk = filter === 'all' || filter === 'video';
+          const text = `${item.title || ''} ${item.path || ''}`.toLowerCase();
+          return catOk && (!q || text.includes(q));
+        });
+        empty.classList.toggle('hidden', shown.length > 0);
+        grid.innerHTML = shown.map(cardHtml).join('');
+        grid.querySelectorAll('[data-apply-scene]').forEach((btn, index) => {
+          btn.addEventListener('click', () => applyItem(shown[index]));
+        });
+      }
+
+      window.LIVE_WALL_APPLY_STATE = function (state) {
+        if (!state) return;
+        items = state.items || [];
+        currentPath = state.current_path || '';
+        paused = !!state.paused;
+        const pauseBtn = document.getElementById('global-pause-btn');
+        if (pauseBtn) {
+          const icon = pauseBtn.querySelector('.material-symbols-outlined');
+          if (icon) icon.textContent = paused ? 'play_arrow' : 'pause';
+        }
+        const filter = document.querySelector('[data-filter][aria-pressed="true"]');
+        render((filter && filter.getAttribute('data-filter')) || 'all', search && search.value);
+        const current = items.find((item) => item.path === currentPath) || items[0];
+        if (current) applyToDisplay(current);
+      };
+
+      displayCards.forEach((card) => {
+        card.addEventListener('click', () => {
+          targetDisplay = card.getAttribute('data-display-card') || '1';
+          if (targetLabel) {
+            targetLabel.textContent = `Target: Display ${targetDisplay}`;
+          }
+          displayCards.forEach((c) => {
+            const isTarget = c.getAttribute('data-display-card') === targetDisplay;
+            c.classList.toggle('border-secondary', isTarget);
+            c.classList.toggle('border-outline-variant', !isTarget);
+          });
+        });
+      });
+
+      filterButtons.forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const cat = btn.getAttribute('data-filter');
+          filterButtons.forEach((b) => {
+            const active = b === btn;
+            b.setAttribute('aria-pressed', active ? 'true' : 'false');
+            if (active) {
+              b.className = 'inline-flex items-center rounded-full bg-primary text-on-primary px-gutter-md py-1.5 font-body text-label-lg transition-colors duration-state-change ease-state-change';
+            } else {
+              b.className = 'inline-flex items-center rounded-full bg-surface-container/75 backdrop-blur-md border border-outline-variant text-on-surface-variant px-gutter-md py-1.5 font-body text-label-lg transition-colors duration-state-change ease-state-change hover:text-on-surface hover:bg-surface-container-high';
+            }
+          });
+          render(cat, search && search.value);
+        });
+      });
+
+      if (search) {
+        search.addEventListener('input', () => {
+          const active = document.querySelector('[data-filter][aria-pressed="true"]');
+          render((active && active.getAttribute('data-filter')) || 'all', search.value);
+        });
+      }
+
+      const importBtn = document.getElementById('import-scene-btn');
+      if (importBtn) {
+        importBtn.addEventListener('click', (event) => {
+          event.preventDefault();
+          nativeSend({ cmd: 'import' });
+        });
+      }
+
+      const pauseBtn = document.getElementById('global-pause-btn');
+      if (pauseBtn) {
+        pauseBtn.addEventListener('click', () => {
+          nativeSend({ cmd: 'pause', value: !paused });
+        });
+      }
+
+      const searchForm = search && search.closest('form');
+      if (searchForm) {
+        searchForm.addEventListener('submit', (event) => event.preventDefault());
+      }
+
+      render('all', '');
+      if (items[0]) applyToDisplay(items[0]);
+    })();
+  </script>
+
+
+</body></html>

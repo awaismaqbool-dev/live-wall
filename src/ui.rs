@@ -1,26 +1,29 @@
+use std::path::{Path, PathBuf};
 use std::rc::Rc;
 
 use adw::prelude::*;
 use gtk4::{gdk, gio, glib};
+use serde::Deserialize;
+use webkit6::javascriptcore;
+use webkit6::prelude::*;
 
 use crate::app::AppState;
 use crate::config::APP_ID;
 use crate::install;
+use crate::library;
 use crate::player;
 
 pub struct Ui {
     pub window: adw::ApplicationWindow,
     pub overlay: adw::ToastOverlay,
-    pub banner: adw::Banner,
-    pub preview: gtk4::Picture,
-    pub video_row: adw::ActionRow,
-    pub mute_row: adw::SwitchRow,
-    pub pause_row: adw::SwitchRow,
-    pub pause_on_focus_row: adw::SwitchRow,
-    pub autostart_row: adw::SwitchRow,
-    pub lock_screen_row: adw::SwitchRow,
-    pub panel_icon_row: adw::SwitchRow,
-    pub ext_row: adw::ActionRow,
+    pub webview: webkit6::WebView,
+}
+
+#[derive(Debug, Deserialize)]
+struct BridgeMsg {
+    cmd: String,
+    path: Option<String>,
+    value: Option<bool>,
 }
 
 pub fn present(app: &adw::Application, state: &Rc<AppState>) {
@@ -35,15 +38,16 @@ pub fn present(app: &adw::Application, state: &Rc<AppState>) {
 fn build(app: &adw::Application, state: &Rc<AppState>) {
     let window = adw::ApplicationWindow::builder()
         .application(app)
-        .title("Live Wallpaper")
+        .title("Aether")
         .icon_name(APP_ID)
-        .default_width(520)
-        .default_height(680)
+        .default_width(1280)
+        .default_height(840)
         .hide_on_close(true)
         .build();
     window.add_css_class("live-wallpaper-settings");
 
     let header = adw::HeaderBar::new();
+    header.add_css_class("flat");
     let menu = gio::Menu::new();
     menu.append(Some("Quit"), Some("app.quit"));
     let menu_button = gtk4::MenuButton::builder()
@@ -53,325 +57,198 @@ fn build(app: &adw::Application, state: &Rc<AppState>) {
         .build();
     header.pack_end(&menu_button);
 
-    let banner = adw::Banner::builder()
-        .title("A GNOME extension is required so the video can sit behind your windows.")
-        .button_label("Install")
-        .revealed(true)
-        .build();
-    banner.connect_button_clicked(glib::clone!(
-        #[strong]
-        state,
-        #[weak]
-        app,
-        move |_| {
-            install_and_enable(&app, &state);
-        }
-    ));
+    let manager = webkit6::UserContentManager::new();
+    manager.register_script_message_handler("liveWallpaper", None);
+    manager.connect_script_message_received(
+        Some("liveWallpaper"),
+        glib::clone!(
+            #[strong]
+            state,
+            #[weak]
+            app,
+            #[weak]
+            window,
+            move |_, value| {
+                let json = js_to_string(value);
+                handle_bridge(&app, &window, &state, &json);
+            }
+        ),
+    );
 
-    let preview = gtk4::Picture::new();
-    preview.set_content_fit(gtk4::ContentFit::Cover);
-    preview.set_can_shrink(true);
-    preview.set_hexpand(true);
-    preview.set_vexpand(true);
-
-    // Clip the preview so a 1080p video paintable cannot stretch the
-    // settings window and push Pause/Mute/etc. below the fold.
-    let preview_clip = gtk4::Box::builder()
-        .orientation(gtk4::Orientation::Vertical)
+    let webview = webkit6::WebView::builder()
+        .user_content_manager(&manager)
         .hexpand(true)
-        .overflow(gtk4::Overflow::Hidden)
+        .vexpand(true)
         .build();
-    preview_clip.add_css_class("wallpaper-preview");
-    preview_clip.set_size_request(-1, 240);
-    preview_clip.set_valign(gtk4::Align::Start);
-    preview_clip.append(&preview);
+    webview.set_background_color(&gdk::RGBA::new(0.043, 0.071, 0.125, 1.0));
+    if let Some(settings) = webkit6::prelude::WebViewExt::settings(&webview) {
+        settings.set_javascript_can_access_clipboard(true);
+        settings.set_allow_file_access_from_file_urls(true);
+        settings.set_allow_top_navigation_to_data_urls(true);
+        settings.set_enable_developer_extras(true);
+    }
 
-    let video_row = adw::ActionRow::builder()
-        .title("Video")
-        .subtitle("Choose an MP4, WebM, MKV or MOV file")
-        .build();
-    let choose = gtk4::Button::builder()
-        .label("Choose…")
-        .valign(gtk4::Align::Center)
-        .build();
-    choose.add_css_class("suggested-action");
-    choose.connect_clicked(glib::clone!(
+    webview.connect_load_changed(glib::clone!(
         #[strong]
         state,
-        #[weak]
-        app,
-        #[weak]
-        window,
-        move |_| {
-            pick_video(&app, &window, &state);
-        }
-    ));
-    video_row.add_suffix(&choose);
-    video_row.set_activatable_widget(Some(&choose));
-
-    let pause_row = adw::SwitchRow::builder()
-        .title("Pause")
-        .subtitle("Freeze the wallpaper on the current frame")
-        .build();
-    pause_row.connect_active_notify(glib::clone!(
-        #[strong]
-        state,
-        #[weak]
-        app,
-        move |row| {
-            if state.updating_ui.get() {
-                return;
-            }
-            let paused = row.is_active();
-            if let Some(action) = app.lookup_action("paused") {
-                action.change_state(&paused.to_variant());
+        move |view, event| {
+            if event == webkit6::LoadEvent::Finished {
+                push_state(&state, view);
             }
         }
     ));
 
-    let mute_row = adw::SwitchRow::builder()
-        .title("Mute")
-        .subtitle("Play the wallpaper without sound")
-        .build();
-    mute_row.connect_active_notify(glib::clone!(
-        #[strong]
-        state,
-        #[weak]
-        app,
-        move |row| {
-            if state.updating_ui.get() {
-                return;
-            }
-            let muted = row.is_active();
-            if let Some(action) = app.lookup_action("muted") {
-                action.change_state(&muted.to_variant());
-            }
-        }
-    ));
-
-    let pause_on_focus_row = adw::SwitchRow::builder()
-        .title("Pause while using apps")
-        .subtitle("Play when every window is minimized; pause when a window is focused")
-        .build();
-    pause_on_focus_row.connect_active_notify(glib::clone!(
-        #[strong]
-        state,
-        move |row| {
-            if state.updating_ui.get() {
-                return;
-            }
-            state.config.borrow_mut().pause_on_focus = row.is_active();
-            state.config.borrow().save();
-            player::apply_playback(&state);
-        }
-    ));
-
-    let autostart_row = adw::SwitchRow::builder()
-        .title("Start at login")
-        .subtitle("Keep the wallpaper running after you log in")
-        .build();
-    autostart_row.connect_active_notify(glib::clone!(
-        #[strong]
-        state,
-        move |row| {
-            if state.updating_ui.get() {
-                return;
-            }
-            match install::set_autostart(row.is_active()) {
-                Ok(()) => {
-                    state.config.borrow_mut().autostart = row.is_active();
-                    state.config.borrow().save();
-                }
-                Err(err) => {
-                    eprintln!("live-wallpaper: autostart: {err}");
-                    state.updating_ui.set(true);
-                    row.set_active(!row.is_active());
-                    state.updating_ui.set(false);
-                }
-            }
-        }
-    ));
-
-    let lock_screen_row = adw::SwitchRow::builder()
-        .title("Lock screen")
-        .subtitle("Show the video on the lock screen")
-        .build();
-    lock_screen_row.connect_active_notify(glib::clone!(
-        #[strong]
-        state,
-        move |row| {
-            if state.updating_ui.get() {
-                return;
-            }
-            state.config.borrow_mut().lock_screen = row.is_active();
-            state.config.borrow().save();
-        }
-    ));
-
-    let panel_icon_row = adw::SwitchRow::builder()
-        .title("Panel icon")
-        .subtitle("Show Live Wallpaper in the top bar")
-        .build();
-    panel_icon_row.connect_active_notify(glib::clone!(
-        #[strong]
-        state,
-        move |row| {
-            if state.updating_ui.get() {
-                return;
-            }
-            state.config.borrow_mut().panel_icon = row.is_active();
-            state.config.borrow().save();
-        }
-    ));
-
-    let ext_row = adw::ActionRow::builder()
-        .title("GNOME extension")
-        .subtitle("Needed on Ubuntu GNOME / Wayland")
-        .build();
-    let ext_button = gtk4::Button::builder()
-        .label("Install")
-        .valign(gtk4::Align::Center)
-        .build();
-    ext_button.connect_clicked(glib::clone!(
-        #[strong]
-        state,
-        #[weak]
-        app,
-        move |_| {
-            install_and_enable(&app, &state);
-        }
-    ));
-    ext_row.add_suffix(&ext_button);
-    ext_row.set_activatable_widget(Some(&ext_button));
-
-    let playback = adw::PreferencesGroup::builder().title("Wallpaper").build();
-    playback.add(&video_row);
-    playback.add(&pause_row);
-    playback.add(&pause_on_focus_row);
-    playback.add(&mute_row);
-
-    let desktop = adw::PreferencesGroup::builder().title("Desktop").build();
-    desktop.add(&autostart_row);
-    desktop.add(&lock_screen_row);
-    desktop.add(&panel_icon_row);
-    desktop.add(&ext_row);
-
-    let page = gtk4::Box::builder()
-        .orientation(gtk4::Orientation::Vertical)
-        .spacing(18)
-        .margin_top(12)
-        .margin_bottom(24)
-        .margin_start(12)
-        .margin_end(12)
-        .valign(gtk4::Align::Start)
-        .build();
-    page.append(&preview_clip);
-    page.append(&playback);
-    page.append(&desktop);
-
-    let clamp = adw::Clamp::builder()
-        .maximum_size(560)
-        .tightening_threshold(400)
-        .child(&page)
-        .build();
-    let scrolled = gtk4::ScrolledWindow::builder()
-        .hscrollbar_policy(gtk4::PolicyType::Never)
-        .child(&clamp)
-        .build();
-
-    let content = gtk4::Box::builder()
-        .orientation(gtk4::Orientation::Vertical)
-        .build();
-    content.append(&banner);
-    content.append(&scrolled);
+    let overlay = adw::ToastOverlay::new();
+    overlay.set_child(Some(&webview));
 
     let toolbar = adw::ToolbarView::new();
     toolbar.add_top_bar(&header);
-    toolbar.set_content(Some(&content));
-    let overlay = adw::ToastOverlay::new();
-    overlay.set_child(Some(&toolbar));
-    window.set_content(Some(&overlay));
+    toolbar.set_content(Some(&overlay));
+    window.set_content(Some(&toolbar));
 
     state.ui.replace(Some(Ui {
         window: window.clone(),
         overlay,
-        banner,
-        preview,
-        video_row,
-        mute_row,
-        pause_row,
-        pause_on_focus_row,
-        autostart_row,
-        lock_screen_row,
-        panel_icon_row,
-        ext_row,
+        webview: webview.clone(),
     }));
 
-    refresh(state);
+    if let Some(html) = ui_html_path() {
+        match glib::filename_to_uri(&html, None) {
+            Ok(uri) => webview.load_uri(&uri),
+            Err(err) => show_toast(state, &format!("Could not open the Aether UI: {err}")),
+        }
+    } else {
+        show_toast(
+            state,
+            "Could not find wallpaper_library_aether.html next to the project.",
+        );
+    }
+
     window.present();
 }
 
-pub fn refresh(state: &AppState) {
+pub fn refresh(state: &Rc<AppState>) {
     let ui = state.ui.borrow();
     let Some(ui) = ui.as_ref() else {
         return;
     };
-    state.updating_ui.set(true);
+    push_state(state, &ui.webview);
+}
 
+fn push_state(state: &AppState, webview: &webkit6::WebView) {
+    let payload = ui_state_json(state);
+    let script = format!("window.LIVE_WALL_APPLY_STATE && window.LIVE_WALL_APPLY_STATE({payload});");
+    webview.evaluate_javascript(
+        &script,
+        None,
+        None,
+        None::<&gio::Cancellable>,
+        |_| {},
+    );
+}
+
+fn ui_state_json(state: &AppState) -> String {
     let config = state.config.borrow().clone();
-    if let Some(path) = config.video_file() {
-        let name = path.file_name().and_then(|n| n.to_str()).unwrap_or("Video");
-        ui.video_row.set_subtitle(name);
+    let items: Vec<serde_json::Value> = state
+        .library
+        .borrow()
+        .items
+        .iter()
+        .map(|item| {
+            serde_json::json!({
+                "path": item.path,
+                "title": item.title,
+                "preview": preview_src(item.preview.as_deref()),
+                "applied": config.video_path.as_deref() == Some(item.path.as_str()),
+            })
+        })
+        .collect();
+    serde_json::json!({
+        "current_path": config.video_path,
+        "paused": config.paused,
+        "muted": config.muted,
+        "pause_on_focus": config.pause_on_focus,
+        "items": items,
+    })
+    .to_string()
+}
+
+fn preview_src(path: Option<&str>) -> Option<String> {
+    let path = path.filter(|p| Path::new(p).is_file())?;
+    let bytes = std::fs::read(path).ok()?;
+    Some(format!(
+        "data:image/jpeg;base64,{}",
+        base64::Engine::encode(&base64::engine::general_purpose::STANDARD, bytes)
+    ))
+}
+
+fn ui_html_path() -> Option<PathBuf> {
+    let candidates = [
+        glib::home_dir().join("awais-projects/live-wall/wallpaper_library_aether.html"),
+        PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("wallpaper_library_aether.html"),
+        glib::user_data_dir()
+            .join("live-wallpaper")
+            .join("ui")
+            .join("wallpaper_library_aether.html"),
+    ];
+    candidates.into_iter().find(|p| p.is_file())
+}
+
+fn js_to_string(value: &javascriptcore::Value) -> String {
+    if value.is_string() {
+        value.to_str().to_string()
     } else {
-        ui.video_row
-            .set_subtitle("Choose an MP4, WebM, MKV or MOV file");
+        value.to_json(0).map(|s| s.to_string()).unwrap_or_default()
     }
-    ui.mute_row.set_active(config.muted);
-    ui.pause_row.set_active(config.paused);
-    ui.pause_on_focus_row.set_active(config.pause_on_focus);
-    ui.autostart_row.set_active(install::autostart_enabled());
-    ui.lock_screen_row.set_active(config.lock_screen);
-    ui.panel_icon_row.set_active(config.panel_icon);
+}
 
-    let installed = install::extension_installed();
-    let enabled = install::extension_enabled();
-    let (banner_text, banner_button, show_banner, ext_subtitle) =
-        if install::user_extensions_disabled() {
-            (
-                "Turn on GNOME user extensions, then install Live Wallpaper.",
-                "Enable",
-                true,
-                "User extensions are currently disabled",
-            )
-        } else if !installed {
-            (
-                "Install the GNOME extension so the video can sit behind your windows.",
-                "Install",
-                true,
-                "Not installed",
-            )
-        } else if !enabled {
-            (
-                "Extension installed. Enable it, then log out once so GNOME can load it.",
-                "Enable",
-                true,
-                "Installed, not enabled yet",
-            )
-        } else {
-            (
-                "Log out and back in once if the wallpaper is not behind windows yet.",
-                "Install",
-                false,
-                "Installed and enabled — log out once if this is the first time",
-            )
-        };
-    ui.banner.set_title(banner_text);
-    ui.banner.set_button_label(Some(banner_button));
-    ui.banner.set_revealed(show_banner);
-    ui.ext_row.set_subtitle(ext_subtitle);
-
-    player::refresh_preview(state);
-    state.updating_ui.set(false);
+fn handle_bridge(
+    app: &adw::Application,
+    window: &adw::ApplicationWindow,
+    state: &Rc<AppState>,
+    json: &str,
+) {
+    let Ok(msg) = serde_json::from_str::<BridgeMsg>(json) else {
+        eprintln!("live-wallpaper: bad bridge message: {json}");
+        return;
+    };
+    match msg.cmd.as_str() {
+        "import" => pick_video(app, window, state),
+        "apply" => {
+            let Some(path) = msg.path.map(PathBuf::from) else {
+                return;
+            };
+            if !path.is_file() {
+                show_toast(state, "That video is no longer on disk.");
+                return;
+            }
+            apply_video(app, state, path);
+        }
+        "pause" => {
+            if let Some(value) = msg.value {
+                if let Some(action) = app.lookup_action("paused") {
+                    action.change_state(&value.to_variant());
+                }
+            }
+        }
+        "mute" => {
+            if let Some(value) = msg.value {
+                if let Some(action) = app.lookup_action("muted") {
+                    action.change_state(&value.to_variant());
+                }
+            }
+        }
+        "pause_on_focus" => {
+            if let Some(value) = msg.value {
+                state.config.borrow_mut().pause_on_focus = value;
+                state.config.borrow().save();
+                player::apply_playback(state);
+                refresh(state);
+            }
+        }
+        "install" => install_and_enable(app, state),
+        other => eprintln!("live-wallpaper: unknown bridge cmd {other}"),
+    }
 }
 
 fn pick_video(app: &adw::Application, window: &adw::ApplicationWindow, state: &Rc<AppState>) {
@@ -413,14 +290,24 @@ fn pick_video(app: &adw::Application, window: &adw::ApplicationWindow, state: &R
                 let Some(path) = file.path() else {
                     return;
                 };
-                state.config.borrow_mut().video_path = Some(path.to_string_lossy().into_owned());
-                state.config.borrow().save();
-                player::ensure_media(&state);
-                player::sync_windows(&app, &state);
-                refresh(&state);
+                apply_video(&app, &state, path);
             }
         ),
     );
+}
+
+fn apply_video(app: &adw::Application, state: &Rc<AppState>, path: PathBuf) {
+    state.config.borrow_mut().video_path = Some(path.to_string_lossy().into_owned());
+    state.config.borrow().save();
+    state.library.borrow_mut().remember(&path);
+    player::ensure_media(state);
+    player::sync_windows(app, state);
+    refresh(state);
+    let state_done = Rc::clone(state);
+    library::capture_preview_async(path, move || {
+        *state_done.library.borrow_mut() = library::Library::load();
+        refresh(&state_done);
+    });
 }
 
 fn install_and_enable(app: &adw::Application, state: &Rc<AppState>) {
@@ -459,10 +346,16 @@ pub fn load_css() {
         window.live-wallpaper-surface {
             background: #000;
         }
-        .wallpaper-preview {
-            background: #111;
-            min-height: 240px;
-            border-radius: 12px;
+        window.live-wallpaper-settings {
+            background-color: #0B1220;
+        }
+        window.live-wallpaper-settings headerbar {
+            background-color: #0B1220;
+            color: #EDF0FF;
+            min-height: 40px;
+        }
+        window.live-wallpaper-settings headerbar windowcontrols button {
+            color: #EDF0FF;
         }
         "#,
     );

@@ -1,0 +1,2 @@
+[env]
+PKG_CONFIG_PATH = "/home/awais/awais-projects/live-wall/data/pkgconfig:/usr/lib/x86_64-linux-gnu/pkgconfig:/usr/share/pkgconfig"

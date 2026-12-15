@@ -2,6 +2,7 @@ mod app;
 mod config;
 mod focus;
 mod install;
+mod library;
 mod player;
 mod ui;
 
@@ -127,12 +128,28 @@ fn on_activate(app: &adw::Application, state: &Rc<AppState>) {
     player::ensure_media(state);
     player::sync_windows(app, state);
     focus::start(state);
+    seed_library(state);
 
     let show_window = !state.start_hidden.get();
     state.start_hidden.set(false);
     if show_window {
         ui::present(app, state);
     }
+}
+
+fn seed_library(state: &Rc<AppState>) {
+    let Some(path) = state.config.borrow().video_file().map(ToOwned::to_owned) else {
+        return;
+    };
+    if !path.is_file() {
+        return;
+    }
+    state.library.borrow_mut().remember(&path);
+    let state_done = Rc::clone(state);
+    library::capture_preview_async(path, move || {
+        *state_done.library.borrow_mut() = library::Library::load();
+        ui::refresh(&state_done);
+    });
 }
 
 fn add_actions(app: &adw::Application, state: &Rc<AppState>) {

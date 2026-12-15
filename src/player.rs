@@ -89,15 +89,7 @@ pub fn sync_windows(app: &adw::Application, state: &Rc<AppState>) {
     }
 }
 
-pub fn refresh_preview(state: &AppState) {
-    let ui = state.ui.borrow();
-    let Some(ui) = ui.as_ref() else {
-        return;
-    };
-    let media = state.media.borrow();
-    ui.preview
-        .set_paintable(media.as_ref().map(|m| m.upcast_ref::<gdk::Paintable>()));
-}
+pub fn refresh_preview(_state: &AppState) {}
 
 fn spawn_window(app: &adw::Application, monitor: &gdk::Monitor, media: &gtk4::MediaFile) {
     let geom = monitor.geometry();

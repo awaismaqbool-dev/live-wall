@@ -1,10 +1,12 @@
 use std::cell::{Cell, RefCell};
 
 use crate::config::Config;
+use crate::library::Library;
 use crate::ui::Ui;
 
 pub struct AppState {
     pub config: RefCell<Config>,
+    pub library: RefCell<Library>,
     pub media: RefCell<Option<gtk4::MediaFile>>,
     pub start_hidden: Cell<bool>,
     pub fullscreen_pause: Cell<bool>,
@@ -20,6 +22,7 @@ impl AppState {
     pub fn load() -> Self {
         Self {
             config: RefCell::new(Config::load()),
+            library: RefCell::new(Library::load()),
             media: RefCell::new(None),
             start_hidden: Cell::new(false),
             fullscreen_pause: Cell::new(false),

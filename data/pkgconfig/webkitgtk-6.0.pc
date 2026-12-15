@@ -1,0 +1,11 @@
+prefix=/usr
+exec_prefix=${prefix}
+libdir=/home/awais/awais-projects/live-wall/data/lib
+includedir=/usr/include
+
+Name: WebKitGTK
+Description: Web content engine for GTK (runtime stub; headers not required)
+Version: 2.52.6
+Requires: gtk4 libsoup-3.0 javascriptcoregtk-6.0
+Libs: -L${libdir} -lwebkitgtk-6.0
+Cflags:
